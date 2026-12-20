@@ -288,32 +288,80 @@ function ReadConfigFile () {
 	}
 }
 function ReadTriggerFile () {
-	global $ini;
 	global $TriggerDB;
 
-	// Проверяем наличие файла
-	if (!file_exists(__DIR__ . '/DB/Trigger-local.json')) {
-		if ($ini["PrintConsoleInfo"] == "y") {echo "Файла событий (тригеры) нет!!!\n";}
-		return false;
+	$json = file_exists(TRIGGER_FILE) ? file_get_contents(TRIGGER_FILE) : '[]';
+	if ($json === false || !str_starts_with(ltrim($json), '[')) {
+		throw new RuntimeException('Не удалось прочитать список заданий в Trigger-local.json.');
 	}
-	// Читаем файл
-	if ($ini["PrintConsoleInfo"] == "y") {echo "Читаем файл событий (тригеры)\n";}
-	$tempTriggerDB = json_decode( file_get_contents(__DIR__ . '/DB/Trigger-local.json') , true );
-
-	if (!is_array($tempTriggerDB)) {
-		if ($ini["PrintConsoleInfo"] == "y") {echo "Не корректная база событий (тригеры)!!!\n";}
-		return false;
-	}
-	foreach($tempTriggerDB as $key => $value) {
-		if (!is_array($value) || !array_key_exists('Name',$value) ||
-			(!array_key_exists('Enabled',$value) && !array_key_exists('Enable',$value))) {
-			echo "Файл событий неправильный.\n";
-			exit;
-		}
-	}
-	$TriggerDB = $tempTriggerDB;
-	return true;
+	$TriggerDB = NormalizeTriggers(json_decode($json, true));
+	return hash('sha256', $json);
 }
+
+// Настройки планировщика общие для всех матчей.
+const TRIGGER_FILE = __DIR__ . '/DB/Trigger-local.json';
+const TRIGGER_LIMITS = [
+	'min' => 99, 'sec' => 59, 'period' => 99, 'status' => 1, 'type' => 4,
+	'AlarmMain' => 1, 'AlarmTeam' => 1, 'AlarmRef' => 1, 'AlarmShort' => 1
+];
+
+function NormalizeTriggers($rows) {
+	if (!is_array($rows) || !array_is_list($rows)) {
+		throw new RuntimeException('Ожидается список заданий.');
+	}
+	$result = [];
+	foreach ($rows as $index => $row) {
+		$prefix = 'Задание №' . ($index + 1) . '. ';
+		$name = $row['Name'] ?? null;
+		$action = $row['Action'] ?? null;
+		$enabled = $row['Enabled'] ?? $row['Enable'] ?? null;
+		if (!is_string($name) || trim($name) === '') {
+			throw new RuntimeException($prefix . 'Укажите название.');
+		}
+		if (!is_string($action) || !preg_match('~^[0-9]+/[0-9]+/[0-9]+$~D', $action)) {
+			throw new RuntimeException($prefix . 'Проверьте адрес кнопки Companion.');
+		}
+		if (!in_array($enabled, [0, 1, '0', '1', false, true], true)) {
+			throw new RuntimeException($prefix . 'Неверное состояние задания.');
+		}
+		// Поддерживаем и старую запись с условиями на верхнем уровне.
+		$conditions = array_diff_key($row, array_flip(['Name', 'Action', 'Enable', 'Enabled']));
+		if (array_keys($conditions) === ['Events']) {
+			$conditions = $conditions['Events'];
+		}
+		if (!is_array($conditions) || !$conditions || array_diff_key($conditions, TRIGGER_LIMITS)) {
+			throw new RuntimeException($prefix . 'Нужны условия из списка планировщика.');
+		}
+		foreach ($conditions as $key => $value) {
+			if (!(is_int($value) || (is_string($value) && ctype_digit($value)))
+				|| (int)$value < 0 || (int)$value > TRIGGER_LIMITS[$key]) {
+				throw new RuntimeException($prefix . 'Проверьте значение ' . $key . '.');
+			}
+			$conditions[$key] = (int)$value;
+		}
+		$result[] = ['Name' => trim($name), 'Enabled' => (int)$enabled, 'Action' => $action, 'Events' => $conditions];
+	}
+	return $result;
+}
+
+function WriteTriggerFile($rows, $revision) {
+	global $TriggerDB;
+
+	$rows = NormalizeTriggers($rows);
+	$current = file_exists(TRIGGER_FILE) ? hash_file('sha256', TRIGGER_FILE) : hash('sha256', '[]');
+	if ($current === false || $revision !== $current) {
+		throw new RuntimeException('Список уже изменён. Обновите его перед сохранением.');
+	}
+	$json = json_encode($rows, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . PHP_EOL;
+	$temp = tempnam(dirname(TRIGGER_FILE), 'trg');
+	if (!$temp || file_put_contents($temp, $json) !== strlen($json) || !rename($temp, TRIGGER_FILE)) {
+		if ($temp) unlink($temp);
+		throw new RuntimeException('Не удалось записать Trigger-local.json. Проверьте права на папку DB.');
+	}
+	$TriggerDB = $rows;
+	return hash('sha256', $json);
+}
+
 function ReadEventSelect () {
 	global $ini;
 	global $EventSelect;
@@ -399,7 +447,11 @@ function ReadEventsList () {
 //Читаем файл с настройками
 ReadConfigFile();
 //События, действия
-ReadTriggerFile();
+try {
+	ReadTriggerFile();
+} catch (RuntimeException $error) {
+	echo $error->getMessage() . PHP_EOL;
+}
 //Собираем информацию по всем мероприятиям
 ReadEventsList();
 //Читаем файл с данными о выбранном мероприятии
@@ -1501,6 +1553,7 @@ function SchedulerEvent($Action = 'None') {
 
 
 function FuncWorks($data, $connection) {
+	global $TriggerDB;
 	global $EventDB;
 	global $EventDBList;
 	global $users;
@@ -1527,6 +1580,21 @@ function FuncWorks($data, $connection) {
 			$board = $dataJson['Board'];
 			$teamPosition = (!empty($dataJson['TeamPosition']) && $dataJson['TeamPosition'] === 'Right') ? 'Right' : 'Left';
 			switch (true) {
+				case $action === 'GetTriggers':
+				case $action === 'SaveTriggers':
+					try {
+						$revision = $action === 'GetTriggers'
+							? ReadTriggerFile()
+							: WriteTriggerFile($dataJson['Triggers'] ?? null, $dataJson['Revision'] ?? null);
+						$connection->send(json_encode([
+							'dAction' => 'ListTriggers',
+							'Revision' => $revision,
+							'Triggers' => $TriggerDB
+						]));
+					} catch (RuntimeException $error) {
+						$connection->send(json_encode(['dAction' => 'TriggerError', 'Message' => $error->getMessage()]));
+					}
+					return;
 				case $action === "SetScoreMode":
 					if (!in_array($dataJson['Value'] ?? null, ['manual', 'auto'], true)
 						|| empty($EventDB['UID']) || ($dataJson['EventUID'] ?? null) !== $EventDB['UID']) {

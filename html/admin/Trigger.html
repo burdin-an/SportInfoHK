@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Планировщик | Хоккей</title>
+	<link rel="stylesheet" href="/css/bootstrap.min.css">
+	<script src="/js/bootstrap.bundle.min.js"></script>
+	<script src="/js/vue.global.prod.js"></script>
+	<script src="/js/mainConfig.js"></script>
+	<style>
+		[v-cloak] { display: none; }
+		body { background: #f4f6fa; color: #192c44; }
+		.task { border-left: 4px solid transparent; overflow-wrap: anywhere; }
+		.task[aria-current="true"] { background: #eaf3ff; border-left-color: #0d6efd; }
+		.task:hover { background: #f0f6ff; }
+		.tasks { max-height: 65vh; overflow-y: auto; }
+		.address { font-family: monospace; font-variant-numeric: tabular-nums; }
+		.card { border-color: #dde3eb; border-radius: .75rem; overflow: hidden; }
+		.form-switch .form-check-input { cursor: pointer; }
+	</style>
+</head>
+<body>
+	<nav class="bg-white border-bottom" aria-label="Разделы админки">
+		<div class="container-xl d-flex flex-wrap align-items-center gap-3 py-3">
+			<a href="/admin/" class="text-decoration-none">Общее</a>
+			<a href="/admin/Panel.html" class="text-decoration-none">Титры</a>
+			<div class="dropdown">
+				<button type="button" class="btn btn-link text-decoration-none dropdown-toggle p-0"
+					data-bs-toggle="dropdown" aria-expanded="false">Управление</button>
+				<ul class="dropdown-menu">
+					<li><a class="dropdown-item" href="/admin/Events.html">Мероприятия</a></li>
+					<li><a class="dropdown-item" href="/admin/GameName.html">Название матчей</a></li>
+					<li><a class="dropdown-item" href="/admin/GamePlace.html">Место проведения матчей</a></li>
+					<li><a class="dropdown-item" href="/admin/Teams.html">Команды</a></li>
+					<li><a class="dropdown-item" href="/admin/Judge.html">Судейская бригада</a></li>
+					<li><a class="dropdown-item" href="/admin/Commentator.html">Комментаторы</a></li>
+					<li><span class="dropdown-item active" aria-current="page">Планировщик</span></li>
+				</ul>
+			</div>
+		</div>
+	</nav>
+	<main id="AdminApp" class="container-xl py-4" v-cloak>
+		<header class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-4">
+			<div>
+				<h1 class="h2 mb-1">Планировщик</h1>
+				<div class="text-muted">Задания Companion действуют для всех матчей.</div>
+			</div>
+			<div class="d-flex gap-2">
+				<button class="btn btn-outline-secondary" @click="reload" :disabled="busy">Обновить</button>
+				<button class="btn btn-primary" @click="edit(null)" :disabled="!revision || busy">+ Новое задание</button>
+			</div>
+		</header>
+		<div v-if="error" class="alert alert-danger" role="alert">{{ error }}</div>
+		<div class="row g-4">
+			<div class="col-lg-5">
+				<section class="card shadow-sm">
+					<div class="d-flex justify-content-between align-items-center p-3">
+						<h2 class="h5 mb-0">Задания</h2>
+						<span class="small text-muted">Включено {{ tasks.filter(t => t.Enabled).length }} из {{ tasks.length }}</span>
+					</div>
+					<div class="tasks">
+						<button v-for="(task, i) in tasks" :key="i" type="button" :aria-current="String(i === selected)"
+							class="task btn w-100 text-start rounded-0 border-top p-3" @click="edit(i)" :disabled="busy">
+							<span class="d-flex justify-content-between align-items-center gap-2">
+								<strong>{{ task.Name }}</strong>
+								<span class="badge" :class="task.Enabled ? 'bg-success' : 'bg-secondary'">{{ task.Enabled ? 'Вкл' : 'Выкл' }}</span>
+							</span>
+							<span class="d-block small mt-2">{{ summary(task.Events) }}</span>
+							<span class="address d-block text-muted mt-1">{{ task.Action }}</span>
+						</button>
+						<p v-if="!tasks.length" class="text-muted px-3">{{ busy ? 'Загрузка…' : 'Заданий нет' }}</p>
+					</div>
+				</section>
+				<p class="small text-muted mt-3">Когда все выбранные условия совпадают, сервер отправляет команду PRESS. При повторной проверке совпавших условий команда может повториться.</p>
+			</div>
+			<div class="col-lg-7" v-if="draft">
+				<form class="card shadow-sm p-4" @submit.prevent="save">
+					<fieldset :disabled="busy">
+						<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+							<h2 class="h5 m-0">{{ selected === null ? 'Новое задание' : 'Параметры задания' }}</h2>
+							<label class="form-check form-switch mb-0">
+								<input type="checkbox" role="switch" class="form-check-input" v-model="draft.Enabled" :true-value="1" :false-value="0">
+								{{ draft.Enabled ? 'Включено' : 'Отключено' }}
+							</label>
+						</div>
+						<div class="row g-3">
+							<label class="col-sm-7">Название
+								<input class="form-control mt-1" v-model.trim="draft.Name" required placeholder="Например, начало музыки">
+							</label>
+							<label class="col-sm-5">Кнопка Companion
+								<input class="form-control address mt-1" v-model.trim="draft.Action" required pattern="[0-9]+/[0-9]+/[0-9]+" placeholder="99/99/00" title="Страница/строка/столбец">
+								<span class="form-text">Страница / строка / столбец</span>
+							</label>
+						</div>
+						<hr>
+						<h3 class="h6 mb-1">Условия срабатывания</h3>
+						<p class="small text-muted">Оставьте поле пустым, чтобы не учитывать его. Ноль — отдельное значение.</p>
+						<div class="row g-3">
+							<label v-for="field in fields" :key="field.key" :class="field.options ? 'col-sm-6' : 'col-4'">
+								{{ field.label }}
+								<select v-if="field.options" class="form-select mt-1" v-model="draft.Events[field.key]">
+									<option value="">Не учитывать</option>
+									<option v-for="(option, value) in field.options" :value="value" :key="value">{{ option }}</option>
+								</select>
+								<input v-else type="number" min="0" :max="field.max" step="1" class="form-control mt-1"
+									v-model.number="draft.Events[field.key]" placeholder="Любые">
+							</label>
+						</div>
+						<hr>
+						<div class="d-flex flex-wrap gap-2 align-items-center">
+							<button type="submit" class="btn btn-primary" :disabled="!dirty">Сохранить</button>
+							<button type="button" class="btn btn-outline-secondary" @click="cancel" :disabled="!dirty && selected !== null">Отмена</button>
+							<button type="button" v-if="selected !== null" class="btn btn-outline-secondary" @click="copy">Копировать</button>
+							<button type="button" v-if="selected !== null" class="btn btn-outline-danger ms-auto" @click="remove">Удалить</button>
+						</div>
+						<div class="small mt-2" role="status" :class="dirty ? 'text-muted' : 'text-success'">
+							{{ busy ? 'Обмен с сервером…' : dirty ? 'Есть несохранённые изменения' : notice }}
+						</div>
+					</fieldset>
+				</form>
+			</div>
+		</div>
+	</main>
+	<script src="/admin/js/Trigger.js"></script>
+</body>
+</html>
