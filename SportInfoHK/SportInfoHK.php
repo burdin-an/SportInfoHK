@@ -26,8 +26,9 @@ $ini             = [];
 $EventSelect     = 0;
 $Start_time      = 1;
 // Планировщик
+$TriggerDB       = [];
 $EventsTimer     = [];
-$EventsType      = ['min','sec','period','status','type'];
+$EventsType      = ['min','sec','period','status','type','AlarmMain','AlarmTeam','AlarmRef','AlarmShort'];
 //Структура базы мероприятия
 $EventDB         = [];
 //Список мероприятий
@@ -107,29 +108,16 @@ $EventDBDefault = [
 			]
 		]
 	],
-	'CountPlayerLeft' => [
-		'Upd'   => 0,
-		'Count' => -1,
+	'Score' => [
+		'Left'  => -1,
+		'Right' => -1
 	],
-	'CountPlayerRight' => [
-		'Upd'   => 0,
-		'Count' => -1,
-	],
-	'Period' => [
-		'Upd'   => 0,
-		'Count' => -1,
-	],
-	'TimerUpdate'   => 0,
-	'TimerMinutes'  => -1,
-	'TimerSecondes' => 0,
-	'TimerMSeconds' => 0,
-	'TimerStatus'   => [
-		'Upd'   => 0,
-		'Count' => -1,
-	],
-	'TimerType' => [
-		'Upd'   => 0,
-		'Count' => -1,
+	'Period' => -1,
+	'Timer' => [
+		'Status' => -1,
+		'Type' => -1,
+		'Min'  => -1,
+		'Sec'  => 0,
 	],
 	'CountFixPeriod' =>  [
 		1 => [
@@ -151,6 +139,10 @@ $EventDBDefault = [
 		5 => [
 			'Left'  => -1,
 			'Right' => -1
+		],
+		6 => [
+			'Left'  => 0,
+			'Right' => 0
 		]
 	],
 	'JudgeFirst' => [
@@ -183,51 +175,37 @@ $EventDBDefault = [
 			'FullName' => ""
 		],
 	],
-	'DelPlayer' => [
-		'Left1'  => [
-			'Upd' => 0,  // 0 - нет удаления, 1 - добавлен, 2 - удален, 3 - обновить
-			'Num' => 0,
-			'Min' => 0,
-			'Sec' => 0,
-		],
-		'Left2'  => [
-			'Upd' => 0,
-			'Num' => 0,
-			'Min' => 0,
-			'Sec' => 0,
-		],
-		'Left3'  => [
-			'Upd' => 0,
-			'Num' => 0,
-			'Min' => 0,
-			'Sec' => 0,
-		],
-		'Right1' => [
-			'Upd' => 0,
-			'Num' => 0,
-			'Min' => 0,
-			'Sec' => 0,
-		],
-		'Right2' => [
-			'Upd' => 0,
-			'Num' => 0,
-			'Min' => 0,
-			'Sec' => 0,
-		],
-		'Right3' => [
-			'Upd' => 0,
-			'Num' => 0,
-			'Min' => 0,
-			'Sec' => 0,
-		],
-	],
 	'PowerPlay' => [
 		'Left' => [
+			'Line1'  => [
+				'Upd' => 0,  // 0 - нет удаления, 1 - добавлен, 2 - удален, 3 - обновить
+				'Num' => 0,
+				'Min' => 0,
+				'Sec' => 0,
+			],
+			'Line2'  => [
+				'Upd' => 0,
+				'Num' => 0,
+				'Min' => 0,
+				'Sec' => 0,
+			],
 			'Count' => 0,
 			'Min' => 0,
 			'Sec' => 0
 		],
 		'Right' => [
+			'Line1'  => [
+				'Upd' => 0,  // 0 - нет удаления, 1 - добавлен, 2 - удален, 3 - обновить
+				'Num' => 0,
+				'Min' => 0,
+				'Sec' => 0,
+			],
+			'Line2'  => [
+				'Upd' => 0,
+				'Num' => 0,
+				'Min' => 0,
+				'Sec' => 0,
+			],
 			'Count' => 0,
 			'Min' => 0,
 			'Sec' => 0
@@ -239,35 +217,19 @@ $EventDBDefault = [
 		]
 	],
 	'Shootout' => [
-		1 => [
-			'Left' => 0,
-			'Right' => 0
-		],
-		2 => [
-			'Left' => 0,
-			'Right' => 0
-		],
-		3 => [
-			'Left' => 0,
-			'Right' => 0
-		],
-		4 => [
-			'Left' => 0,
-			'Right' => 0
-		],
-		5 => [
-			'Left' => 0,
-			'Right' => 0
-		],
-		6 => [
-			'Left' => 0,
-			'Right' => 0
-		],
-		7 => [
-			'Left' => 0,
-			'Right' => 0
-		]
+		'Mode'      => 3, // 3 или 5
+		'First'     => 'Left',
+		'Winner'    => null,
+		'Finished'  => 0,
+		'isPrimary' => true,
+		'Round'     => 0,
+		'Left'      => [],
+		'Right'     => [],
 	],
+	'AlarmMain' => 0,
+	'AlarmTeam' => 0,
+	'AlarmRef' => 0,
+	'AlarmShort' => 0,
 ];
 
 $DBDefaultArrayCommentator = [
@@ -329,38 +291,30 @@ function ReadConfigFile () {
 }
 function ReadTriggerFile () {
 	global $ini;
-	global $EventsTimer;
-	global $EventsType;
-	//---------------------------------
-	// Обрабатываем файл событий: events.ini
-	$EventsTimer = parse_ini_file(__DIR__ . "/Events.ini", true);
-	if (!is_array($EventsTimer)) {
-		print_r($EventsTimer);
-		echo "Файл событий отсутствует.\n";
+	global $TriggerDB;
+
+	// Проверяем наличие файла
+	if (!file_exists(__DIR__ . '/DB/Trigger-local.json')) {
+		if ($ini["PrintConsoleInfo"] == "y") {echo "Файла событий (тригеры) нет!!!\n";}
+		return false;
 	}
-	foreach($EventsTimer as $key => $value) {
-		if (!is_array($value)) {
+	// Читаем файл
+	if ($ini["PrintConsoleInfo"] == "y") {echo "Читаем файл событий (тригеры)\n";}
+	$tempTriggerDB = json_decode( file_get_contents(__DIR__ . '/DB/Trigger-local.json') , true );
+
+	if (!is_array($tempTriggerDB)) {
+		if ($ini["PrintConsoleInfo"] == "y") {echo "Не корректная база событий (тригеры)!!!\n";}
+		return false;
+	}
+	foreach($tempTriggerDB as $key => $value) {
+		if (!is_array($value) || !array_key_exists('Name',$value) ||
+			(!array_key_exists('Enabled',$value) && !array_key_exists('Enable',$value))) {
 			echo "Файл событий неправильный.\n";
 			exit;
 		}
-		else {
-			foreach($EventsType as $check) {
-				if (array_key_exists($check, $value)) {
-					if ((int)$value[$check] >= 0) {
-						//Значит всё пучком!!!
-						if (!array_key_exists('COUNT', $EventsTimer[$key])) {
-							$EventsTimer[$key]['COUNT']=0;
-						}
-						$EventsTimer[$key]['COUNT']++;
-					}
-					else {
-						echo "Файл событий неправильный: " . $check . ".\n";
-						exit;
-					}
-				}
-			}
-		}
 	}
+	$TriggerDB = $tempTriggerDB;
+	return true;
 }
 function ReadEventSelect () {
 	global $ini;
@@ -529,7 +483,6 @@ function WriteDBEvent($EventUID  = false,$EventData  = []) {
 	$DBFile = fopen(__DIR__ . '/DB/Events/' . $FileName . '.json', 'w');
 	fwrite($DBFile, json_encode($EventDB, JSON_PRETTY_PRINT|JSON_HEX_APOS|JSON_HEX_QUOT));
 	fclose($DBFile);
-
 }
 function DBEvent ($Action = false, $EventUID  = false, $Json = false) {
 	global $ini;
@@ -1171,162 +1124,155 @@ function ReadPhotoPlayers ($dir) {
 	}
 	return $Return;
 }
-function PowerPlay() {
-	global $ini;
-	global $EventDB;
-
-	foreach(['Left','Right'] as $Position) {
-		$Min = 0;
-		$Sec = 0;
-		$Count = 0;
-		if ($EventDB['DelPlayer'][$Position.'1']['Num'] > 0) {
-			for ($i=1; $i <= 3; $i++) {
-				if ($EventDB['DelPlayer'][$Position.$i]['Num'] > 0) {
-					if ($Min < $EventDB['DelPlayer'][$Position.$i]['Min']) {
-						$Min = $EventDB['DelPlayer'][$Position.$i]['Min'];
-						$Sec = $EventDB['DelPlayer'][$Position.$i]['Sec'];
-					}
-					if ($Min == $EventDB['DelPlayer'][$Position.$i]['Min']) {
-						if ($Sec <= $EventDB['DelPlayer'][$Position.$i]['Sec']) {
-							$Sec = $EventDB['DelPlayer'][$Position.$i]['Sec'];
-						}						
-					}
-
-					$Count = $i;
-				}
-			}
-		}
-		$EventDB['PowerPlay'][$Position]['Min'] = $Min;
-		$EventDB['PowerPlay'][$Position]['Sec'] = $Sec;
-		$EventDB['PowerPlay'][$Position]['Count'] = $Count;
-
-		if ($i == 3 && $EventDB['PowerPlay'][$Position]['Count'] > 0 && $ini["PrintConsoleInfo"] == "y") {
-			echo "[Update PowerPlay " . $Position . "] => min:" . $EventDB['PowerPlay'][$Position]['Min'] . " Sec:"  . $EventDB['PowerPlay'][$Position]['Sec'] . "\n";
-		}
-	}
-	$Position = NULL;
-	$Min = 0;
-	$Sec = 0;
-	$Pos = 'Both';
-	if ($EventDB['PowerPlay']['Left']['Min'] < $EventDB['PowerPlay']['Right']['Min']) {
-		$Min = $EventDB['PowerPlay']['Right']['Min'];
-		$Sec = $EventDB['PowerPlay']['Right']['Sec'];
-		$Pos = 'Right';
-	}
-	elseif ($EventDB['PowerPlay']['Left']['Min'] == $EventDB['PowerPlay']['Right']['Min']) {
-		if ($EventDB['PowerPlay']['Left']['Sec'] < $EventDB['PowerPlay']['Right']['Sec']) {
-			$Min = $EventDB['PowerPlay']['Right']['Min'];
-			$Sec = $EventDB['PowerPlay']['Right']['Sec'];
-			$Pos = 'Right';
-		}
-		elseif ($EventDB['PowerPlay']['Left']['Sec'] > $EventDB['PowerPlay']['Right']['Sec']) {
-			$Min = $EventDB['PowerPlay']['Left']['Min'];
-			$Sec = $EventDB['PowerPlay']['Left']['Sec'];
-			$Pos = 'Left';
-		}
-		else {
-			$Min = $EventDB['PowerPlay']['Left']['Min'];
-			$Sec = $EventDB['PowerPlay']['Left']['Sec'];
-			$Pos = 'Both';
-		}
-	}
-	else {
-		$Min = $EventDB['PowerPlay']['Left']['Min'];
-		$Sec = $EventDB['PowerPlay']['Left']['Sec'];
-		$Pos = 'Left';
-		
-	}
-
-	$EventDB['PowerPlay']['OneLine']['Position'] = $Pos;
-
-	if ($EventDB['PowerPlay']['OneLine']['Min'] == 0 && $EventDB['PowerPlay']['OneLine']['Sec'] == 0 && ($Min > 0 || $Sec > 0)) {
-		$EventDB['PowerPlay']['OneLine']['Min'] = $Min;
-		$EventDB['PowerPlay']['OneLine']['Sec'] = $Sec;
-		$EventDB['PowerPlay']['OneLine']['Upd'] = 1;
-		if ($ini["PrintConsoleInfo"] == "y") {
-			echo "[Add PowerPlay OneLine ] => min:" . $Min . " Sec:"  . $Sec . " Pos:" . $Pos . "\n";
-		}
-	}
-	elseif (($EventDB['PowerPlay']['OneLine']['Min'] > 0 || $EventDB['PowerPlay']['OneLine']['Sec'] > 0) && $Min == 0 && $Sec == 0) {
-		$EventDB['PowerPlay']['OneLine']['Min'] = $Min;
-		$EventDB['PowerPlay']['OneLine']['Sec'] = $Sec;
-		$EventDB['PowerPlay']['OneLine']['Upd'] = 2;
-		if ($ini["PrintConsoleInfo"] == "y") {
-			echo "[Delete PowerPlay OneLine ] => min:" . $Min . " Sec:"  . $Sec . " Pos:" . $Pos . "\n";
-		}
-	}
-	elseif ($EventDB['PowerPlay']['OneLine']['Min'] != $Min || $EventDB['PowerPlay']['OneLine']['Sec'] != $Sec) {
-		$EventDB['PowerPlay']['OneLine']['Min'] = $Min;
-		$EventDB['PowerPlay']['OneLine']['Sec'] = $Sec;
-		$EventDB['PowerPlay']['OneLine']['Upd'] = 3;
-		if ($ini["PrintConsoleInfo"] == "y") {
-			echo "[Update PowerPlay OneLine ] => min:" . $Min . " Sec:"  . $Sec . " Pos:" . $Pos . "\n";
-		}
-	}
-}
 function EditCurrentEvent($Action = 'None', $Input = []) {
 	global $ini;
 	global $EventDB;
-	if ($Action == 'DelPlayer') {
-		$numDelPlayer = $Input['numDelPlayer'];
-		$minDelPlayer = $Input['minDelPlayer'];
-		$secDelPlayer = $Input['secDelPlayer'];
-		if ($Input['DeleteLinePlayer'] == 'Left1') {
-			$DeleteLinePlayer = 'Left1';
+	global $TriggerDB;
+	if ($Action == 'PowerPlay') {
+		$UpdatePowerPlay = 0;
+		foreach(['Left','Right'] as $Position) {
+			foreach(['Line1','Line2'] as $DeleteLine) {
+				$InputNum = (int)$Input['Count'][$Position][$DeleteLine]['Num'];
+				$InputMin = (int)$Input['Count'][$Position][$DeleteLine]['Min'];
+				$InputSec = (int)$Input['Count'][$Position][$DeleteLine]['Sec'];
+				$CurrentNum = (int)$EventDB['PowerPlay'][$Position][$DeleteLine]['Num'];
+				$CurrentMin = (int)$EventDB['PowerPlay'][$Position][$DeleteLine]['Min'];
+				$CurrentSec = (int)$EventDB['PowerPlay'][$Position][$DeleteLine]['Sec'];
+				$UpdateBit = 0;
+				// Добавляем информацию об удаленном игроке
+				if ($InputNum > 0 && $CurrentNum == 0) {
+					if ($ini["PrintConsoleInfo"] == "y") {
+						echo "[Add PowerPlay " . $DeleteLine . "] => num: " . $InputNum . " min:" . $InputMin . " Sec:"  . $InputSec . "\n";
+					}
+					$UpdateBit = 1;
+				}
+				// Удаляем информацию об удаленном игроке
+				elseif ($InputNum == 0 && $CurrentNum != 0) {
+					if ($ini["PrintConsoleInfo"] == "y") {
+						echo "[Remove PowerPlay " . $DeleteLine . "] => num: " . $InputNum . " min:" . $InputMin . " Sec:"  . $InputSec . "\n";
+					}
+					$UpdateBit = 2;
+				}
+				// Обновляем информацию об удаленном игроке
+				elseif ($CurrentMin != $InputMin || $CurrentSec != $InputSec || $CurrentNum != $InputNum) {
+					if ($ini["PrintConsoleInfo"] == "y") {
+						echo "[Update PowerPlay " . $DeleteLine . "] => num: " . $InputNum . " min:" . $InputMin . " Sec:"  . $InputSec . "\n";
+					}
+					$UpdateBit = 3;
+				}
+				if ($UpdateBit === 1 || $UpdateBit == 3) {
+					$EventDB['PowerPlay'][$Position][$DeleteLine] = [
+						'Upd' => $UpdateBit,
+						'Num' => $InputNum,
+						'Min' => $InputMin,
+						'Sec' => $InputSec
+					];
+					if ($UpdateBit == 1) {
+						SchedulerEvent($Action);
+					}
+					$UpdatePowerPlay++;
+				}
+				if ($UpdateBit === 2) {
+					$EventDB['PowerPlay'][$Position][$DeleteLine] = [
+						'Upd' => 0,
+						'Num' => 0,
+						'Min' => 0,
+						'Sec' => 0
+					];
+					SchedulerEvent($Action);
+					$UpdatePowerPlay++;
+				}
+			}
+			
 		}
-		elseif ($Input['DeleteLinePlayer'] == 'Left2') {
-			$DeleteLinePlayer = 'Left2';
-		}
-		elseif ($Input['DeleteLinePlayer'] == 'Left3') {
-			$DeleteLinePlayer = 'Left3';
-		}
-		elseif ($Input['DeleteLinePlayer'] == 'Right1') {
-			$DeleteLinePlayer = 'Right1';
-		}
-		elseif ($Input['DeleteLinePlayer'] == 'Right2') {
-			$DeleteLinePlayer = 'Right2';
-		}
-		elseif ($Input['DeleteLinePlayer'] == 'Right3') {
-			$DeleteLinePlayer = 'Right3';
-		}
+		
+		if ($UpdatePowerPlay > 0) {
+			foreach(['Left','Right'] as $Position) {
+				$Min = 0;
+				$Sec = 0;
+				$Count = 0;
+				foreach(['Line1','Line2'] as $DeleteLine) {
+					if ($EventDB['PowerPlay'][$Position][$DeleteLine]['Num'] > 0) {
+						if ($Min < $EventDB['PowerPlay'][$Position][$DeleteLine]['Min']) {
+							$Min = $EventDB['PowerPlay'][$Position][$DeleteLine]['Min'];
+							$Sec = $EventDB['PowerPlay'][$Position][$DeleteLine]['Sec'];
+						}
+						if ($Min == $EventDB['PowerPlay'][$Position][$DeleteLine]['Min']) {
+							if ($Sec <= $EventDB['PowerPlay'][$Position][$DeleteLine]['Sec']) {
+								$Sec = $EventDB['PowerPlay'][$Position][$DeleteLine]['Sec'];
+							}						
+						}
 
-		// Добавляем информацию об удаленном игроке
-		if ($numDelPlayer > 0 && $EventDB['DelPlayer'][$DeleteLinePlayer]['Num'] == 0) {
-			if ($ini["PrintConsoleInfo"] == "y") {
-				echo "[Add PowerPlay " . $DeleteLinePlayer . "] => num: " . $numDelPlayer . " min:" . $minDelPlayer . " Sec:"  . $secDelPlayer . "\n";
+						$Count++;
+					}
+				}
+				$EventDB['PowerPlay'][$Position]['Min'] = $Min;
+				$EventDB['PowerPlay'][$Position]['Sec'] = $Sec;
+				$EventDB['PowerPlay'][$Position]['Count'] = $Count;
+
+				if ($DeleteLine == 'Line2' && $EventDB['PowerPlay'][$Position]['Count'] > 0 && $ini["PrintConsoleInfo"] == "y") {
+					echo "[Update PowerPlay " . $Position . "] => min:" . $EventDB['PowerPlay'][$Position]['Min'] . " Sec:"  . $EventDB['PowerPlay'][$Position]['Sec'] . "\n";
+				}
 			}
-			$EventDB['DelPlayer'][$DeleteLinePlayer] = [
-				'Upd' => 1,
-				'Num' => $numDelPlayer,
-				'Min' => $minDelPlayer,
-				'Sec' => $secDelPlayer
-			];
-			return 1;
-		}
-		// Удаляем информацию об удаленном игроке
-		elseif ($numDelPlayer == 0 && $EventDB['DelPlayer'][$DeleteLinePlayer]['Num'] != 0) {
-			if ($ini["PrintConsoleInfo"] == "y") {
-				echo "[Remove PowerPlay " . $DeleteLinePlayer . "] => num: " . $numDelPlayer . " min:" . $minDelPlayer . " Sec:"  . $secDelPlayer . "\n";
+			$Position = NULL;
+			$Min = 0;
+			$Sec = 0;
+			$Pos = 'Both';
+			if ($EventDB['PowerPlay']['Left']['Min'] < $EventDB['PowerPlay']['Right']['Min']) {
+				$Min = $EventDB['PowerPlay']['Right']['Min'];
+				$Sec = $EventDB['PowerPlay']['Right']['Sec'];
+				$Pos = 'Right';
 			}
-			$EventDB['DelPlayer'][$DeleteLinePlayer] = [
-				'Upd' => 2,
-				'Num' => $numDelPlayer,
-				'Min' => $minDelPlayer,
-				'Sec' => $secDelPlayer
-			];
-			return 1;
-		}
-		// Обновляем информацию об удаленном игроке
-		elseif ($EventDB['DelPlayer'][$DeleteLinePlayer]['Min'] != $minDelPlayer || $EventDB['DelPlayer'][$DeleteLinePlayer]['Sec'] != $secDelPlayer) {
-			if ($ini["PrintConsoleInfo"] == "y") {
-				echo "[Update PowerPlay " . $DeleteLinePlayer . "] => num: " . $numDelPlayer . " min:" . $minDelPlayer . " Sec:"  . $secDelPlayer . "\n";
+			elseif ($EventDB['PowerPlay']['Left']['Min'] == $EventDB['PowerPlay']['Right']['Min']) {
+				if ($EventDB['PowerPlay']['Left']['Sec'] < $EventDB['PowerPlay']['Right']['Sec']) {
+					$Min = $EventDB['PowerPlay']['Right']['Min'];
+					$Sec = $EventDB['PowerPlay']['Right']['Sec'];
+					$Pos = 'Right';
+				}
+				elseif ($EventDB['PowerPlay']['Left']['Sec'] > $EventDB['PowerPlay']['Right']['Sec']) {
+					$Min = $EventDB['PowerPlay']['Left']['Min'];
+					$Sec = $EventDB['PowerPlay']['Left']['Sec'];
+					$Pos = 'Left';
+				}
+				else {
+					$Min = $EventDB['PowerPlay']['Left']['Min'];
+					$Sec = $EventDB['PowerPlay']['Left']['Sec'];
+					$Pos = 'Both';
+				}
 			}
-			$EventDB['DelPlayer'][$DeleteLinePlayer] = [
-				'Upd' => 3,
-				'Num' => $numDelPlayer,
-				'Min' => $minDelPlayer,
-				'Sec' => $secDelPlayer
-			];
+			else {
+				$Min = $EventDB['PowerPlay']['Left']['Min'];
+				$Sec = $EventDB['PowerPlay']['Left']['Sec'];
+				$Pos = 'Left';
+				
+			}
+
+			$EventDB['PowerPlay']['OneLine']['Position'] = $Pos;
+
+			if ($EventDB['PowerPlay']['OneLine']['Min'] == 0 && $EventDB['PowerPlay']['OneLine']['Sec'] == 0 && ($Min > 0 || $Sec > 0)) {
+				$EventDB['PowerPlay']['OneLine']['Min'] = $Min;
+				$EventDB['PowerPlay']['OneLine']['Sec'] = $Sec;
+				$EventDB['PowerPlay']['OneLine']['Upd'] = 1;
+				if ($ini["PrintConsoleInfo"] == "y") {
+					echo "[Add PowerPlay OneLine ] => min:" . $Min . " Sec:"  . $Sec . " Pos:" . $Pos . "\n";
+				}
+			}
+			elseif (($EventDB['PowerPlay']['OneLine']['Min'] > 0 || $EventDB['PowerPlay']['OneLine']['Sec'] > 0) && $Min == 0 && $Sec == 0) {
+				$EventDB['PowerPlay']['OneLine']['Min'] = $Min;
+				$EventDB['PowerPlay']['OneLine']['Sec'] = $Sec;
+				$EventDB['PowerPlay']['OneLine']['Upd'] = 2;
+				if ($ini["PrintConsoleInfo"] == "y") {
+					echo "[Delete PowerPlay OneLine ] => min:" . $Min . " Sec:"  . $Sec . " Pos:" . $Pos . "\n";
+				}
+			}
+			elseif ($EventDB['PowerPlay']['OneLine']['Min'] != $Min || $EventDB['PowerPlay']['OneLine']['Sec'] != $Sec) {
+				$EventDB['PowerPlay']['OneLine']['Min'] = $Min;
+				$EventDB['PowerPlay']['OneLine']['Sec'] = $Sec;
+				$EventDB['PowerPlay']['OneLine']['Upd'] = 3;
+				if ($ini["PrintConsoleInfo"] == "y") {
+					echo "[Update PowerPlay OneLine ] => min:" . $Min . " Sec:"  . $Sec . " Pos:" . $Pos . "\n";
+				}
+			}
 			return 1;
 		}
 	}
@@ -1336,193 +1282,222 @@ function EditCurrentEvent($Action = 'None', $Input = []) {
 		// 2 - перерыв
 		// 3 - правый таймаут
 		// 4 - левый таймаут
+		$TimerType = 0;
+		if (     $Input["Count"] == 'Game')         {$TimerType = 1;}
+		else if ($Input["Count"] == 'Break')        {$TimerType = 2;}
+		else if ($Input["Count"] == 'TimeoutRight') {$TimerType = 3;}
+		else if ($Input["Count"] == 'TimeoutLeft')  {$TimerType = 4;}
 
-		if (     $Input["Count"] == 'Play')         {$TimerType = 1;}
-		else if ($Input["Count"] == 'Pause')        {$TimerType = 2;}
-		else if ($Input["Count"] == 'RightTimeOut') {$TimerType = 3;}
-		else if ($Input["Count"] == 'LeftTimeOut')  {$TimerType = 4;}
-
-		if ($EventDB['TimerType']['Count'] != $TimerType) {
+		if ($EventDB['Timer']['Type'] != $TimerType) {
 			if ($ini["PrintConsoleInfo"] == "y") {
 				echo "[Timer Type] => " . $Input["Count"] . "\n";
 			}
-			$EventDB['TimerType']['Count'] = $TimerType;
-			$EventDB['TimerType']['Upd']   = 1;
+			$EventDB['Timer']['Type'] = $TimerType;
+			SchedulerEvent($Action);
 			return 1;
 		}
 	}
 	else if ($Action == 'Min') {
-		if ($EventDB['TimerMinutes'] != $Input['Count']) {
+		if ($EventDB['Timer']['Min'] != $Input['Count']) {
 			if ($ini["PrintConsoleInfo"] == "y") {
 				echo "[Timer Min] => ${Input['Count']}\n";
 			}
-			$EventDB['TimerMinutes'] = $Input['Count'];
-			$EventDB['TimerUpdate'] = 1;
+			$EventDB['Timer']['Min'] = $Input['Count'];
+			SchedulerEvent($Action);
 			return 1;
 		}
 	}
 	else if ($Action == 'Sec') {
-		if ($EventDB['TimerSecondes'] != $Input['Count']) {
+		if ($EventDB['Timer']['Sec'] != $Input['Count']) {
 			if ($ini["PrintConsoleInfo"] == "y") {
 				echo "[Timer Sec] => ${Input['Count']}\n";
 			}
-			$EventDB['TimerSecondes'] = $Input['Count'];
-			$EventDB['TimerUpdate'] = 1;
+			$EventDB['Timer']['Sec'] = $Input['Count'];
+			SchedulerEvent($Action);
 			return 1;
 		}
 	}
 	else if ($Action == 'MSec') {
-		if ($EventDB['TimerMinutes'] == 0 && $EventDB['TimerMSecondes'] != $Input['Count']) {
+		if ($EventDB['Timer']['Min'] < 1 && $EventDB['Timer']['MSec'] != $Input['Count']) {
 			if ($ini["PrintConsoleInfo"] == "y") {
 				echo "[Timer MSec] => ${Input['Count']}\n";
 			}
-			$EventDB['TimerMSecondes'] = $Input['Count'];
-			$EventDB['TimerUpdate'] = 1;
+			$EventDB['Timer']['MSec'] = $Input['Count'];
 			return 1;
 		}
 	}
 	else if ($Action == 'Status') {
 		// 1 - таймер идет
 		// 0 - таймер остановлен
-		if ($Input["Status"] == 'Play') {$Status = 1;}
-		if ($Input["Status"] == 'Stop') {$Status = 0;}
+		$Status = $Input["Count"] == 'Play' ? 1 : 0;
 
-		if ($EventDB['TimerStatus']['Count'] != $Status) {
+		if ($EventDB['Timer']['Status'] !== $Status) {
 			if ($ini["PrintConsoleInfo"] == "y") {
 				echo "[Timer Status] => " . ($Status == 1 ? "Play" : "Stop") . "\n";
 			}
-			$EventDB['TimerStatus']['Count'] = $Status;
-			$EventDB['TimerStatus']['Upd'] = 1;
+			$EventDB['Timer']['Status'] = $Status;
+			SchedulerEvent($Action);
 			return 1;
 		}
 	}
-	else if ($Action == 'CountPlayerLeft') {
-		if ($EventDB['CountPlayerLeft']['Count'] != $Input['Count']) {
+	else if ($Action == 'AlarmMain') {
+		// 1 - Основная ситрена
+		$Bit=1;
+		$Count = 0;
+		if (($Input['Count'] & $Bit) == $Bit) {
+			$Count = 1;
+		}
+		if ($EventDB['AlarmMain'] != $Count) {
 			if ($ini["PrintConsoleInfo"] == "y") {
-				echo "[Count Left] => ${Input['Count']}\n";
+				echo "[AlarmMain] => " . $Count . "\n";
 			}
-			$EventDB['CountPlayerLeft']['Count'] = $Input['Count'];
-			$EventDB['CountPlayerLeft']['Upd'] = 1;
+			$EventDB['AlarmMain'] = $Count;
+			SchedulerEvent($Action);
 			return 1;
 		}
 	}
-	else if ($Action == 'CountPlayerRight') {
-		if ($EventDB['CountPlayerRight']['Count'] != $Input['Count']) {
+	else if ($Action == 'AlarmTeam') {
+		// 2 - Командная сирена
+
+		$Bit=2;
+		$Count = 0;
+		if (($Input['Count'] & $Bit) == $Bit) {
+			$Count = 1;
+		}
+		if ($EventDB['AlarmTeam'] != $Count) {
 			if ($ini["PrintConsoleInfo"] == "y") {
-				echo "[Count Right] => ${Input['Count']}\n";
+				echo "[AlarmTeam] => " . $Count . "\n";
 			}
-			$EventDB['CountPlayerRight']['Count'] = $Input['Count'];
-			$EventDB['CountPlayerRight']['Upd'] = 1;
+			$EventDB['AlarmTeam'] = $Count;
+			SchedulerEvent($Action);
+			return 1;
+		}
+	}
+	else if ($Action == 'AlarmRef') {
+		// 4 - Судейская сирена
+
+		$Bit=4;
+		$Count = 0;
+		if (($Input['Count'] & $Bit) == $Bit) {
+			$Count = 1;
+		}
+		if ($EventDB['AlarmRef'] != $Count) {
+			if ($ini["PrintConsoleInfo"] == "y") {
+				echo "[AlarmRef] => " . $Count . "\n";
+			}
+			$EventDB['AlarmRef'] = $Count;
+			SchedulerEvent($Action);
+			return 1;
+		}
+	}
+	else if ($Action == 'AlarmShort') {
+		// 10 - 24 сек бросок.(не для хоккея)
+
+		$Bit=8;
+		$Count = 0;
+		if (($Input['Count'] & $Bit) == $Bit) {
+			$Count = 1;
+		}
+		if ($EventDB['AlarmShort'] != $Count) {
+			if ($ini["PrintConsoleInfo"] == "y") {
+				echo "[AlarmShort] => " . $Count . "\n";
+			}
+			$EventDB['AlarmShort'] = $Count;
+			SchedulerEvent($Action);
+			return 1;
+		}
+	}
+	else if ($Action == 'ScoreLeft') {
+		if ($EventDB['Score']['Left'] != $Input['Count']) {
+			if ($ini["PrintConsoleInfo"] == "y") {
+				echo "[Score Left] => ${Input['Count']}\n";
+			}
+			$EventDB['Score']['Left'] = $Input['Count'];
+			SchedulerEvent($Action);
+			return 1;
+		}
+	}
+	else if ($Action == 'ScoreRight') {
+		if ($EventDB['Score']['Right'] != $Input['Count']) {
+			if ($ini["PrintConsoleInfo"] == "y") {
+				echo "[Score Right] => ${Input['Count']}\n";
+			}
+			$EventDB['Score']['Right'] = $Input['Count'];
+			SchedulerEvent($Action);
 			return 1;
 		}
 	}
 	else if ($Action == 'Period') {
-		if ($EventDB['Period']['Count'] != $Input['Count']) {
+		if ($EventDB['Period'] != $Input['Count']) {
 			if ($ini["PrintConsoleInfo"] == "y") {
 				echo "[Period] => ${Input['Count']}\n";
 			}
-			$EventDB['Period']['Count']  = $Input['Count'];
-			$EventDB['Period']['Upd']  = 1;
+			$EventDB['Period']  = $Input['Count'];
+			SchedulerEvent($Action);
 			return 1;
 		}
 	}
 
 	return 0;
 }
-function SchedulerEvent() {
+function SchedulerEvent($Action = 'None') {
 	global $ini;
 	global $EventDB;
-	global $EventsTimer;
-	global $EventsType;
+	global $TriggerDB;
+	$EventsType = ['min','sec','period','status','type','AlarmMain','AlarmTeam','AlarmRef','AlarmShort'];
 
-	$EventsExecute = [
-		"Execute" => 0,
-		"Address" => 0
-	];
-	foreach($EventsTimer as $key => $value) {
+	foreach($TriggerDB as $value) {
+		if (!is_array($value)) {
+			continue;
+		}
+		$enabled = isset($value['Enabled']) ? $value['Enabled'] : 0;
+		if ((int)$enabled === 0) {
+			continue;
+		}
+
+		$conditionsDB = isset($value['Events']) && is_array($value['Events']) ? $value['Events'] : $value;
+		$matched = 0;
+		$conditions = 0;
 		foreach($EventsType as $check) {
-			if ($check == "min" && array_key_exists($check, $value) && $value[$check] == $EventDB['TimerMinutes']) {
-				$EventsExecute['Execute']++;
-				if ($ini["PrintConsoleInfo"] == "y") {/*echo "Events min >>>>>>>>>>>\n";*/}
+			if (!array_key_exists($check, $conditionsDB)) {
+				continue;
 			}
-			if ($check == "sec" && array_key_exists($check, $value) && $value[$check] == $EventDB['TimerSecondes']) {
-				$EventsExecute['Execute']++;
-				if ($ini["PrintConsoleInfo"] == "y") {/*echo "Events sec >>>>>>>>>>>\n";*/}
+			$conditions++;
+
+			$current = null;
+			if ($check === 'min') {
+				$current = $EventDB['Timer']['Min'];
 			}
-			if ($check == "period" && array_key_exists($check, $value)) {
-				if (array_key_exists("periodOnlyChange", $value)) {
-					if ($EventDB['Period']['Upd'] == 1 && $value[$check] == $EventDB['Period']['Count']) {
-						$EventsExecute['Execute']++;
-						if ($ini["PrintConsoleInfo"] == "y") { /*echo "Events period1 >>>>>>>>>>>\n";*/}
-					}
-				}
-				else if ($value[$check] == $EventDB['Period']['Count']) {
-					$EventsExecute['Execute']++;
-					if ($ini["PrintConsoleInfo"] == "y") {/*echo "Events period2 >>>>>>>>>>>\n"; */}
-				}
+			elseif ($check === 'sec') {
+				$current = $EventDB['Timer']['Sec'];
 			}
-			if ($check == "status" && array_key_exists($check, $value)) {
-				if (array_key_exists("statusOnlyChange", $value)) {
-					if ($EventDB['TimerStatus']['Upd'] == 1 && $value[$check] == $EventDB['TimerStatus']['Count']) {
-						$EventsExecute['Execute']++;
-						if ($ini["PrintConsoleInfo"] == "y") { /*echo "Events status >>>>>>>>>>>\n";*/}
-					}
-				}
-				else if ($value[$check] == $EventDB['TimerStatus']['Count']) {
-					$EventsExecute['Execute']++;
-					if ($ini["PrintConsoleInfo"] == "y") {/*echo "Events status >>>>>>>>>>>\n";*/}
-				}
+			elseif ($check === 'period') {
+				$current = $EventDB['Period'];
 			}
-			if ($check == "type" && array_key_exists($check, $value)) {
-				if (array_key_exists("typeOnlyChange", $value)) {
-					if ($EventDB['TimerType']['Upd'] == 1 && $value[$check] == $EventDB['TimerType']['Count']) {
-						$EventsExecute['Execute']++;
-						if ($ini["PrintConsoleInfo"] == "y") { /*echo "Events type1 >>>>>>>>>>>\n";*/}
-					}
-				}
-				else if ($value[$check] == $EventDB['TimerType']['Count']) {
-					$EventsExecute['Execute']++;
-					if ($ini["PrintConsoleInfo"] == "y") {/*echo "Events type2 >>>>>>>>>>>\n";*/}
-				}
+			elseif ($check === 'status') {
+				$current = $EventDB['Timer']['Status'];
 			}
-			if ($EventsExecute['Execute'] >= 1) {
-				$EventsExecute['Address'] = $value['address'];
+			elseif ($check === 'type') {
+				$current = $EventDB['Timer']['Type'];
+			}
+			if ((int)$conditionsDB[$check] === (int)$current) {
+				$matched++;
 			}
 		}
-		if ($EventsExecute['Execute'] == $EventsTimer[$key]['COUNT']) {
+
+		if ($conditions > 0 && $matched === $conditions) {
+			$address = isset($value['Action']) ? $value['Action'] : '99/0/0';
 			if ($ini["PrintConsoleInfo"] == "y") {
 				echo "Events >>>>>>>>>>>\n";
+				echo "PRESS " . $address . "  >>>>>>>>>>>\n";
 			}
 			$fp = stream_socket_client($ini['COMPANION_ADDRESS']);
 			if ($fp) {
-				fwrite($fp, "LOCATION " . $EventsExecute['Address'] . " PRESS\n");
+				fwrite($fp, "LOCATION " . $address . " PRESS\n");
 				fclose($fp);
 			}
-			if ($ini["PrintConsoleInfo"] == "y") {
-				echo "PRESS ".$EventsExecute['Address']. "  >>>>>>>>>>>\n";
-			}
 		}
-		if ($ini["PrintConsoleInfo"] == "y") {
-			//echo "Events  ".$EventsExecute['Execute']. " == " . $EventsTimer[$key]['COUNT'] ."  >>>>>>>>>>>\n";
-		}
-		$EventsExecute = [
-			"Execute" => 0,
-			"Address" => 0
-		];
 	}
-	$EventDB['CountPlayerLeft']['Upd'] = 0;
-	$EventDB['CountPlayerRight']['Upd'] = 0;
-	$EventDB['Period']['Upd'] = 0;
-	$EventDB['TimerStatus']['Upd'] = 0;
-	$EventDB['TimerUpdate'] = 0;
-	$EventDB['TimerType']['Upd'] = 0;
-	$EventDB['DelPlayer']['Left1']['Upd'] = 0;
-	$EventDB['DelPlayer']['Left2']['Upd'] = 0;
-	$EventDB['DelPlayer']['Left3']['Upd'] = 0;
-	$EventDB['DelPlayer']['Right1']['Upd'] = 0;
-	$EventDB['DelPlayer']['Right2']['Upd'] = 0;
-	$EventDB['DelPlayer']['Right3']['Upd'] = 0;
-	$EventDB['dAction'] = 'None';
 }
 
 
@@ -1542,17 +1517,40 @@ function FuncWorks($data, $connection) {
 		$dataJson = json_decode($data, true);
 		// Данные в JSON формате
 		if (json_last_error() === JSON_ERROR_NONE && $dataJson['Action'] != "") {
-			if ($ini["PrintConsoleInfo"] == "y") {
-				echo "Action Json: " . $dataJson['Action'] .  "; Board: " . $dataJson['Board'] . "; TeamPosition: " . (empty($dataJson['TeamPosition']) ? "" : $dataJson['TeamPosition']) . ";\n";
-				if (empty($dataJson['TeamPosition'])) {echo "TeamPosition указан пустым!\n";}
-				elseif ($dataJson['TeamPosition'] != 'Left' && $dataJson['TeamPosition'] != 'Right') {echo "TeamPosition должен быть Right или Left\n";}
-			}
 			if (empty($dataJson['TeamPosition'])) {$dataJson['TeamPosition'] = 'Left';}
 			elseif ($dataJson['TeamPosition'] != 'Left' && $dataJson['TeamPosition'] != 'Right') {$dataJson['TeamPosition'] = 'Left';}
 
-			switch ($dataJson['Action']) {
+			if ($ini["PrintConsoleInfo"] == "y") {
+				echo "Action Json: {$dataJson['Action']}; Board: {$dataJson['Board']}; TeamPosition: {$dataJson['TeamPosition']};\n";
+			}
+
+			$action = $dataJson['Action'];
+			$board = $dataJson['Board'];
+			$teamPosition = (!empty($dataJson['TeamPosition']) && $dataJson['TeamPosition'] === 'Right') ? 'Right' : 'Left';
+			switch (true) {
+				// Обновление счета
+				case $action === "UpdateScore":
+					EditCurrentEvent('ScoreLeft',  ['Count' => $dataJson['ScoreLeft']]);
+					EditCurrentEvent('ScoreRight', ['Count' => $dataJson['ScoreRight']]);
+					EditCurrentEvent('Period',     ['Count' => $dataJson['Period']]);
+					EditCurrentEvent('Min',        ['Count' => $dataJson['Min']]);
+					EditCurrentEvent('Sec',        ['Count' => $dataJson['Sec']]);
+					EditCurrentEvent('MSec',       ['Count' => $dataJson['MSec']]);
+					EditCurrentEvent('Status',     ['Count' => $dataJson['Status']]);
+					EditCurrentEvent('Type',       ['Count' => $dataJson['Type']]);
+					EditCurrentEvent('AlarmMain',  ['Count' => $dataJson['AlarmMain']]);
+					EditCurrentEvent('AlarmTeam',  ['Count' => $dataJson['AlarmTeam']]);
+					EditCurrentEvent('AlarmRef',   ['Count' => $dataJson['AlarmRef']]);
+					EditCurrentEvent('AlarmShort', ['Count' => $dataJson['AlarmShort']]);
+					EditCurrentEvent('PowerPlay',  ['Count' => $dataJson['PowerPlay']]);
+					$ReturnJsonToWeb = [
+						"timestamp" => time(),
+						"dAction"   => "UpdateScore",
+						"EventDB"     => $EventDB
+					];
+					break;
 				// Получить все данные
-				case "GetAllDBEvent":
+				case $action === "GetAllDBEvent":
 					$ReturnJsonToWeb = [
 						"timestamp"         => time(),
 						"dAction"           => "ListAllDBEvent",
@@ -1565,7 +1563,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				// Получить базу текущего мероприятия
-				case "GetCurrentEvent":
+				case $action === "GetCurrentEvent":
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => "ListCurrentEvent",
@@ -1573,7 +1571,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				//Получить список мест проведений матчей
-				case "GetGamePlaceList":
+				case $action === "GetGamePlaceList":
 					$ReturnJsonToWeb = [
 						"timestamp"      => time(),
 						"dAction"        => "ListGamePlace",
@@ -1582,7 +1580,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				//Получить список названий матчей
-				case "GetGameNameList":
+				case $action === "GetGameNameList":
 					$ReturnJsonToWeb = [
 						"timestamp"      => time(),
 						"dAction"        => "ListGameName",
@@ -1590,7 +1588,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				//Получить список судейской бригады
-				case "GetJudgesList":
+				case $action === "GetJudgesList":
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => "ListJudges",
@@ -1599,7 +1597,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				//Получить список комментаторов
-				case "GetCommentatorsList":
+				case $action === "GetCommentatorsList":
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => "ListCommentators",
@@ -1608,7 +1606,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				//Получить список игроков команды
-				case "GetTeamsPlayers":
+				case $action === "GetTeamsPlayers":
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => "ListTeamsPlayers",
@@ -1619,7 +1617,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				//Получить информацию по команде
-				case "GetTeam":
+				case $action === "GetTeam":
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => "TeamInfo",
@@ -1630,7 +1628,7 @@ function FuncWorks($data, $connection) {
 					unset($PhotoPlayers);
 					break;
 				//Получить список команд
-				case "GetTeamsList":
+				case $action === "GetTeamsList":
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => "ListTeams",
@@ -1638,7 +1636,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				//Получить список мероприятий
-				case "GetEventsList":
+				case $action === "GetEventsList":
 					$ReturnJsonToWeb = [
 						"timestamp"   => time(),
 						"dAction"     => "ListEvents",
@@ -1647,7 +1645,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				//
-				case "ChangeCurrentEvent":
+				case $action === "ChangeCurrentEvent":
 					$TempEventsList = false;
 					$TempEventsList = ReadDBEvent($dataJson['Value']);
 					if (!is_array($TempEventsList)) {
@@ -1675,7 +1673,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				//
-				case "SendTimer":
+				case $action === "SendTimer":
 					if ($EventDB['GameOver'] == 1) {
 						$EventDB['Timer'] = "99:99";
 						break;
@@ -1689,15 +1687,15 @@ function FuncWorks($data, $connection) {
 					$EventDB['Timer'] = $dataJson['Value'];
 					break;
 				//Текущая погода
-				case "SendGameWeather":
+				case $action === "SendGameWeather":
 					$EventDB['GameWeather'] = $dataJson['Value'];
 					break;
 				//Текущая температура
-				case "SendGameTemperature":
+				case $action === "SendGameTemperature":
 					$EventDB['GameTemperature'] = $dataJson['Value'];
 					break;
 				//Изменить комментатора
-				case "SendCommentator":
+				case $action === "SendCommentator":
 					if ($dataJson['Board'] < 1 && $dataJson['Board'] > 9) {
 						break;
 					}
@@ -1716,7 +1714,7 @@ function FuncWorks($data, $connection) {
 					empty($tempCommentators);
 					break;
 				//Изменить комментатора на мероприятии
-				case "ChangeCommentator":
+				case $action === "ChangeCommentator":
 					if ($dataJson['Index'] < 1 && $dataJson['Index'] > 9) {
 						break;
 					}
@@ -1757,7 +1755,7 @@ function FuncWorks($data, $connection) {
 					empty($tempCommentators);
 					break;
 				//Изменить судью на поле
-				case "ChangeJudge":
+				case $action === "ChangeJudge":
 					if ($dataJson['Board'] < 1 && $dataJson['Board'] > 4) {
 						break;
 					}
@@ -1792,9 +1790,9 @@ function FuncWorks($data, $connection) {
 					empty($tempJudge);
 					break;
 				// Название матча: Создать, сохранить и удалить
-				case "DeleteGameName":
-				case "SaveGameName":
-				case "CreateGameName":
+				case $action === "DeleteGameName":
+				case $action === "SaveGameName":
+				case $action === "CreateGameName":
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => "ListGameName",
@@ -1802,9 +1800,9 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				// Место проведения матча: Создать, сохранить и удалить
-				case "DeleteGamePlace":
-				case "SaveGamePlace":
-				case "CreateGamePlace":
+				case $action === "DeleteGamePlace":
+				case $action === "SaveGamePlace":
+				case $action === "CreateGamePlace":
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => "ListGamePlace",
@@ -1813,9 +1811,9 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				// Судейская бригада: Создать, сохранить и удалить
-				case "DeleteJudge":
-				case "SaveJudge":
-				case "CreateJudge":
+				case $action === "DeleteJudge":
+				case $action === "SaveJudge":
+				case $action === "CreateJudge":
 					$ReturnJsonToWeb = [
 						"timestamp"   => time(),
 						"dAction"     => "ListJudges",
@@ -1824,9 +1822,9 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				// Комментаторы: Создать, сохранить и удалить
-				case "DeleteCommentator":
-				case "SaveCommentator":
-				case "CreateCommentator":
+				case $action === "DeleteCommentator":
+				case $action === "SaveCommentator":
+				case $action === "CreateCommentator":
 					$ReturnJsonToWeb = [
 						"timestamp"   => time(),
 						"dAction"     => "ListCommentators",
@@ -1835,9 +1833,9 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				// 
-				case "DeleteTeamList":
-				case "SaveTeamList":
-				case "CreateTeamList":
+				case $action === "DeleteTeamList":
+				case $action === "SaveTeamList":
+				case $action === "CreateTeamList":
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => "ListTeams",
@@ -1845,10 +1843,10 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				//
-				case "DeleteEvent":
-				case "SaveEventName":
-				case "SaveEvent":
-				case "CreateEvent":
+				case $action === "DeleteEvent":
+				case $action === "SaveEventName":
+				case $action === "SaveEvent":
+				case $action === "CreateEvent":
 					DBEvent($dataJson['Action'], $dataJson['EventUID'], $dataJson['Value']);
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
@@ -1858,7 +1856,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				//
-				case "SaveCurrentTeamPlayers":
+				case $action === "SaveCurrentTeamPlayers":
 					if ($EventSelect == $dataJson['Value']['EventUID']) {
 						/*echo "EventUID: " . $dataJson['Value']['EventUID'] .  ";\n";*/
 						if ($EventDB['Player' . $dataJson['Position']]['UID'] == $dataJson['Value']['TeamUID']) {
@@ -1882,7 +1880,7 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				// Обновить список игроков левой команды на StreamDeck
-				case "UpdateFPL":
+				case $action === "UpdateFPL":
 					$tempArrayPlayers = [];
 					foreach($EventDB['PlayerLeft']['Players'] as $value) {
 						if ($value['Enable'] == 1) {
@@ -1907,7 +1905,7 @@ function FuncWorks($data, $connection) {
 					unset($tempArrayPlayers);
 					break;
 				// Обновить список игроков правой команды на StreamDeck
-				case "UpdateFPR":
+				case $action === "UpdateFPR":
 					$tempArrayPlayers = [];
 					foreach($EventDB['PlayerRight']['Players'] as $value) {
 						if ($value['Enable'] == 1) {
@@ -1931,92 +1929,75 @@ function FuncWorks($data, $connection) {
 					$tempArrayPlayers = null;
 					unset($tempArrayPlayers);
 					break;
-				// Добавить или удалить счет левой команде
-				case "CountPlayerLeftPlus":
-				case "CountPlayerLeftMinus":
-					if ($dataJson['Action'] == "CountPlayerLeftPlus") {
-						$EventDB['CountPlayerLeft']['Count']++;
+				// Увеличить или уменьшить счет левой команде
+				case $action === "CountPlayerLeftPlus":
+				case $action === "CountPlayerLeftMinus":
+				// Увеличить или уменьшить счет правой команде
+				case $action === "CountPlayerRightPlus":
+				case $action === "CountPlayerRightMinus":
+				// Увеличить или уменьшить счет команды в зависимости от позиции
+				case $action === "CountPlayerPlus":
+				case $action === "CountPlayerMinus":
+				// Обновить период матча
+				case $action === "PeriodPlus":
+				case $action === "PeriodMinus":
+				
+					if ($action == "CountPlayerLeftPlus") {
+						$EventDB['Score']['Left']++;
 					}
-					elseif ($dataJson['Action'] == "CountPlayerLeftMinus") {
-						$EventDB['CountPlayerLeft']['Count']--;
+					if ($action == "CountPlayerLeftMinus") {
+						$EventDB['Score']['Left']--;
 					}
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => "CountPlayerLeft",
-						"Value"     => $EventDB['CountPlayerLeft']['Count'],
-					];
-					break;
-				// Добавить или удалить счет правой команде
-				case "CountPlayerPlus":
-				case "CountPlayerMinus":
-					if ($dataJson['Action'] == "CountPlayerPlus") {
-						$EventDB['CountPlayer'.$dataJson['TeamPosition']]['Count']++;
+					if ($action == "CountPlayerPlus" && $teamPosition == 'Left') {
+						$EventDB['Score']['Left']++;
 					}
-					elseif ($dataJson['Action'] == "CountPlayerMinus") {
-						$EventDB['CountPlayer'.$dataJson['TeamPosition']]['Count']--;
+					if ($action == "CountPlayerPlus" && $teamPosition == 'Right') {
+						$EventDB['Score']['Right']++;
 					}
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => "CountPlayer".$dataJson['TeamPosition'],
-						"Value"     => $EventDB['CountPlayer'.$dataJson['TeamPosition']]['Count'],
-					];
-					break;
-				// Добавить или удалить счет правой команде
-				case "CountPlayerRightPlus":
-				case "CountPlayerRightMinus":
-					if ($dataJson['Action'] == "CountPlayerRightPlus") {
-						$EventDB['CountPlayerRight']['Count']++;
+					if ($action == "CountPlayerMinus" && $teamPosition == 'Left') {
+						$EventDB['Score']['Left']--;
 					}
-					elseif ($dataJson['Action'] == "CountPlayerRightMinus") {
-						$EventDB['CountPlayerRight']['Count']--;
+					if ($action == "CountPlayerMinus" && $teamPosition == 'Right') {
+						$EventDB['Score']['Right']--;
 					}
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => "CountPlayerRight",
-						"Value"     => $EventDB['CountPlayerRight']['Count'],
-					];
-					break;
-				//
-				case "PeriodPlus":
-				case "PeriodMinus":
-					if ($dataJson['Action'] == "PeriodPlus") {
-						$EventDB['Period']['Count']++;
+					if ($action == "CountPlayerRightPlus") {
+						$EventDB['Score']['Right']++;
 					}
-					elseif ($dataJson['Action'] == "PeriodMinus") {
-						$EventDB['Period']['Count']--;
+					if ($action == "CountPlayerRightMinus") {
+						$EventDB['Score']['Right']--;
+					}
+					if ($action == "PeriodPlus") {
+						$EventDB['Period']++;
+					}
+					elseif ($action == "PeriodMinus") {
+						$EventDB['Period']--;
 					}
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
-						"dAction"   => "Period",
-						"Value"     => $EventDB['Period']['Count'],
+						"dAction"   => "UpdateScore",
+						"EventDB"   => $EventDB
 					];
 					break;
 				//Перезагрузка титров
-				case "Reload":
+				case $action === "Reload":
+				//Очистить Титры
+				case $action === "Clear":
 					//echo "Перезагрузить: Титры\n";
 					$ReturnJsonToWeb = [
 						"timestamp"    => time(),
-						"dAction"      => $dataJson['Action'],
-						"Board"        => $dataJson['Board']
+						"dAction"      => $action,
+						"Board"        => $board
 					];
 					break;
-				//Очистить Титры
-				case "Clear":
-					$ReturnJsonToWeb = [
-						"timestamp"    => time(),
-						"dAction"      => $dataJson['Action'],
-						"Board"        => $dataJson['Board']
-					];
-					break;
-				// Показать: Конец периода
-				case "FixEndPeriod":
+				// Фиксировать конец текущего периода
+				case $action === "FixEndPeriod":
 					$EventDB['CountFixPeriod'][$EventDB['Period']['Count']] = [
 						'Left'  => (int)$EventDB['CountPlayerLeft']['Count'],
 						'Right' => (int)$EventDB['CountPlayerRight']['Count']
 					];
 					break;
-				// Показать: Конец матча
-				case "GameOver":
+				// Фиксировать конец матча
+				case $action === "FixGameOver":
 					$EventDB['CountFixPeriod'][6] = [
 						'Left'  => (int)$EventDB['CountPlayerLeft']['Count'],
 						'Right' => (int)$EventDB['CountPlayerRight']['Count'],
@@ -2025,377 +2006,159 @@ function FuncWorks($data, $connection) {
 					//$EventDB['GameOverTemp'] = 1;
 					break;
 				//#########################################################################
-				// Показать комментаторов
-				case "ShowBoardCommentators":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"Commentators" => $EventDB['Commentators']
-					];
-					break;
 
 				
-				// Показать судейский состав
-				case "ShowBoardJudges":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"JudgeFirst"  => $EventDB['JudgeFirst'],
-						"JudgeSecond" => $EventDB['JudgeSecond'],
-						"JudgeThird"  => $EventDB['JudgeThird'],
-						"JudgeFourth" => $EventDB['JudgeFourth'],
-					];
-					break;
-				// Показать информацию по месту проведения матча (Название арены, дата, погода)
-				case "ShowBoardWelcome":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"ArenaName"   => $EventDB['GamePlace']['FullNameOneLine'],
-						"Place"       => $EventDB['GamePlace']['Place'],
-						"Weather"     => $EventDB['GameWeather'],
-						"Temperature" => $EventDB['GameTemperature']
-					];
-					break;
-
-				//
-				case "ShowBoardCount":
-					$ReturnJsonToWeb = $EventDB;
-					$ReturnJsonToWeb["timestamp"] = time();
-					$ReturnJsonToWeb["dAction"]   = $dataJson['Action'];
-					$ReturnJsonToWeb["Board"]     = $dataJson['Board'];
-					break;
-
-				// Показать стартовую заставку
-				case "ShowBoardStart":
-				case "UpdateBoardCount":
-				case "ShowBoardPause":
-					$ReturnJsonToWeb = $EventDB;
-					$ReturnJsonToWeb["timestamp"] = time();
-					$ReturnJsonToWeb["dAction"]   = $dataJson['Action'];
-					$ReturnJsonToWeb["Board"]     = $dataJson['Board'];
-					break;
-				// Показать Логотип №1
-				case "ShowBoardLogo1":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"Logo"      => $EventDB['GamePlace']['Logo'],
-					];
-					break;
-				// Показать стартовый состав команды
-				case "ShowBoardListPlayer":
-					$PlayerTemp = [
-						"Napadenie" => [],
-						"Security"  => [],
-						"Vratari"   => []
-					];
-					if (is_array($EventDB['Player' . $dataJson['TeamPosition']]['Players'])) {
-						foreach($EventDB['Player' . $dataJson['TeamPosition']]['Players'] as $value) {
-							if ($value['Enable'] == 1) {
-								// Нападающий
-								if ($value['Role'] == "FF") {
-									$PlayerTemp['Napadenie'][] = $value;
-								}
-								// Защитник
-								elseif ($value['Role'] == "DD") {
-									$PlayerTemp['Security'][] = $value;
-								}
-								// Вратарь
-								elseif ($value['Role'] == "GT") {
-									$PlayerTemp['Vratari'][] = $value;
-								}
-							}
-						}
-					}
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"Player"    => array_merge($EventDB['Player' . $dataJson['TeamPosition']], $PlayerTemp, ["Players"=> '']),
-					];
-					unset($PlayerTemp);
-					break;
-
-				// Показать первую пятерку команды
-				case "ShowBoardStart5Player":
-					$tempStart5 = [
-						"Logo" => $EventDB['Player' . $dataJson['TeamPosition']]['Logo'],
-						"FullName" => $EventDB['Player' . $dataJson['TeamPosition']]['FullName'],
-						"Place" => $EventDB['Player' . $dataJson['TeamPosition']]['Place'],
-						"LF" => [
-							'Number'   => '0',
-							'FullName' => 'Пусто',
-							'Photo'    => 'PHOTO_DEFAULT'
-						],
-						"RF" => [
-							'Number'   => '0',
-							'FullName' => 'Пусто',
-							'Photo'    => 'PHOTO_DEFAULT'
-						],
-						"CF" => [
-							'Number'   => '0',
-							'FullName' => 'Пусто',
-							'Photo'    => 'PHOTO_DEFAULT'
-						],
-						"LD" => [
-							'Number'   => '0',
-							'FullName' => 'Пусто',
-							'Photo'    => 'PHOTO_DEFAULT'
-						],
-						"RD" => [
-							'Number'   => '0',
-							'FullName' => 'Пусто',
-							'Photo'    => 'PHOTO_DEFAULT'
-						],
-						"GT" => [
-							'Number'   => '0',
-							'FullName' => 'Пусто',
-							'Photo'    => 'PHOTO_DEFAULT'
-						],
-					];
-					if (is_array($EventDB['Player' . $dataJson['TeamPosition']]['Players'])) {
-						foreach($EventDB['Player' . $dataJson['TeamPosition']]['Players'] as $key => $value) {
-							if ($value['Enable'] == 1 && $value['Start5'] == 1) {
-								$positionArray = ['LF', 'RF', 'CF', 'GT', 'LD', 'RD'];
-								foreach ($positionArray as $key) {
-									if ($value['Position'] == $key) {
-										$tempStart5[$key]['Number']   = $value['Key'];
-										$tempStart5[$key]['FullName'] = $value['FullName'];
-										$tempStart5[$key]['Photo']    = ($value['Photo'] == "" ? "PHOTO_DEFAULT" : $value['Photo']);
-									}
-								}
-							}
-						}
-					}
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"Player"    => $tempStart5
-					];
-					unset($tempStart5);
-					break;
-
-				// Показать первую пятерку команд
-				case "ShowBoardStart5LeftAndRight":
-					unset($tempStart5LeftAndRight);
-					$tempStart5LeftAndRight = [];
-					foreach(['Left','Right'] as $TeamPosition) {
-						$tempStart5LeftAndRight[$TeamPosition] = [
-							"Logo" => $EventDB['Player' . $TeamPosition]['Logo'],
-							"FullName" => $EventDB['Player' . $TeamPosition]['FullName'],
-							"Place" => $EventDB['Player' . $TeamPosition]['Place'],
-							"LF" => [
-								'Number'      => '0',
-								'FullName' => 'Пусто',
-							],
-							"RF" => [
-								'Number'      => '0',
-								'FullName' => 'Пусто',
-							],
-							"CF" => [
-								'Number'      => '0',
-								'FullName' => 'Пусто',
-							],
-							"LD" => [
-								'Number'      => '0',
-								'FullName' => 'Пусто',
-							],
-							"RD" => [
-								'Number'      => '0',
-								'FullName' => 'Пусто',
-							],
-							"GT" => [
-								'Number'      => '0',
-								'FullName' => 'Пусто',
-							],
-						];
-						if (is_array($EventDB['Player' . $TeamPosition]['Players'])) {
-							foreach($EventDB['Player' . $TeamPosition]['Players'] as $key => $value) {
-								if ($value['Enable'] == 1 && $value['Start5'] == 1) {
-									$positionArray = ['LF', 'RF', 'CF', 'GT', 'LD', 'RD'];
-									foreach ($positionArray as $key) {
-										if ($value['Position'] == $key) {
-											$tempStart5LeftAndRight[$TeamPosition][$key]['Number']   = $value['Key'];
-											$tempStart5LeftAndRight[$TeamPosition][$key]['FullName'] = $value['FullName'];
-										}
-									}
-								}
-							}
-						}
-					}
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"Team"    => $tempStart5LeftAndRight
-					];
-					unset($tempStart5LeftAndRight);
-					break;
-				// Гол
-				case "ShowBoardGoal":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"TeamPosition" => $dataJson['TeamPosition']
-					];
-					break;
-				// Гол
-				case "ShowBoardGoal2":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"TeamPosition" => $dataJson['TeamPosition'],
-						"Logo"      => $EventDB['Player' . $dataJson['TeamPosition']]['Logo']
-					];
-					break;
-				// Команда без вратаря 6 человек на поле
-				case "ShowBoardEmptyNet":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"TeamPosition" => $dataJson['TeamPosition']
-					];
-					break;
-				// Штрафной бросок (Пенальти)
-				case "ShowBoardPenaltyShot":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"TeamPosition" => $dataJson['TeamPosition']
-					];
-					break;
-				// Отложеный штраф
-				case "ShowBoardDelayedPenalty":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"TeamPosition" => $dataJson['TeamPosition']
-					];
-					break;
-				// Отложеный штраф
-				case "ShowBoardPullGoalie":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"TeamPosition" => $dataJson['TeamPosition']
-					];
-					break;
 				// Показать карточку игрока забившего гол
-				case "ShowBoardPlayerGoal":
+				case $action === "ShowBoardTeamPlayerPlayerGoal":
 				// Показать карточку оштрафованного игрока
-				case "ShowBoardPlayerEjection":
+				case $action === "ShowBoardTeamPlayerEjection":
 				// Показать карточку игрока
-				case "ShowBoardPlayerTeam":
+				case $action === "ShowBoardTeamPlayer":
 					echo "Action Value: " . $dataJson['Value'] .  ";\n";
-					echo "Action Team position: " . $dataJson['TeamPosition'] .  ";\n";
 					if ($dataJson['Value'] > 0 && $dataJson['Value'] < 999) {
 						$tempTeamPlayerDB = null;
-						foreach ($EventDB['Player'.$dataJson['TeamPosition']]['Players'] as $tempPlayerInfo) {
+						foreach ($EventDB['Player'.$teamPosition]['Players'] as $tempPlayerInfo) {
 							if ($tempPlayerInfo["Key"] == $dataJson['Value']) {
 								$tempTeamPlayerDB = $tempPlayerInfo;
 							}
 						}
 						if (is_array($tempTeamPlayerDB)) {
-							$tempTeamPlayerDB["TeamLogo"] = $EventDB['Player'.$dataJson['TeamPosition']]['Logo'];
+							$tempTeamPlayerDB["TeamLogo"] = $EventDB['Player'.$teamPosition]['Logo'];
 							
 							$ReturnJsonToWeb = [
 								"timestamp" => time(),
-								"dAction"   => $dataJson['Action'],
-								"Board"     => $dataJson['Board'],
+								"dAction"   => $action,
+								"Board"     => $board,
+								"EventDB"   => $EventDB,
+								"TeamPosition" => $teamPosition,
 								"Value"     => $tempTeamPlayerDB
 							];
 						}
 						$tempTeamPlayerDB = null;
 					}
 					break;
-
-				// Показать тренера команды
-				case "ShowBoardTrainerTeam":
-					$tempTrainer = [
-						"TrainerTitle"    => "Тренер",
-						"TrainerFullName" => $EventDB['Player'.$dataJson['TeamPosition']]['Trainer'],
-						"TeamLogo"        => $EventDB['Player'.$dataJson['TeamPosition']]['Logo']
+				// Гол
+				case $action === "ShowBoardGoal":			
+				// Гол
+				case $action === "ShowBoardGoal2":
+				// Раздевалка команды
+				case $action === "ShowBoardTeamRoom":
+				// Команда без вратаря 6 человек на поле
+				case $action === "ShowBoardTeamEmptyNet":
+				// Штрафной бросок (Пенальти)
+				case $action === "ShowBoardTeamPenaltyShot":
+				// Отложеный штраф
+				case $action === "ShowBoardTeamDelayedPenalty":
+				// замена вратаря на шестого полевого игрока
+				case $action === "ShowBoardTeamPullGoalie":
+				// Показать стартовый состав команды
+				case $action === "ShowBoardTeamRoster":
+				// Показать первую пятерку команды
+				case $action === "ShowBoardStart5Player":				
+					$ReturnJsonToWeb = [
+						"timestamp"   => time(),
+						"dAction"     => $action,
+						"Board"       => $board,
+						"TeamPosition" => $teamPosition,
+						"Team"         => $EventDB['Player' . $teamPosition]
 					];
+					break;
+				// Показать тренера команды
+				case $action === "ShowBoardTeamTrainer":
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"TrainerTitle"    => $tempTrainer['TrainerTitle'],
-						"TrainerFullName" => $tempTrainer['TrainerFullName'],
-						"TeamLogo"        => $tempTrainer['TeamLogo']
+						"dAction"   => $action,
+						"Board"     => $board,
+						"TeamPosition" => $teamPosition,
+						"Team"         => $EventDB['Player' . $teamPosition]
 					];
 					unset($tempTrainer);
 					break;
-				// Показать: Счёт на конец периода
-				case "ShowBoardEndPeriod":
+				
+				//#### Team Action #########################################################
+				// Комментаторы
+				case $action === "ShowBoardCommentators":
+				// Судейский состав
+				case $action === "ShowBoardJudges":
+				// ГЕО (Название арены, дата, погода)
+				case $action === "ShowBoardWelcome":
+				// Логотип №1
+				case $action === "ShowBoardLogo1":
+				// Стартовая заставка
+				case $action === "ShowBoardStart":
+				// Пауза
+				case $action === "ShowBoardPause":
+				// Счёт
+				case $action === "ShowBoardCount":
+				// Показать первую пятерку обеих команд
+				case $action === "ShowBoardStart5LeftAndRight":
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"NumberPeriod" => (int)$dataJson['Value'],
-						"CountPeriodLeft"  => (int)$EventDB['CountFixPeriod'][(int)$dataJson['Value']]['Left'],
-						"CountPeriodRight" => (int)$EventDB['CountFixPeriod'][(int)$dataJson['Value']]['Right'],
-						"PlayerLeft"  => $EventDB['PlayerLeft'],
-						"PlayerRight" => $EventDB['PlayerRight']
+						"dAction"   => $action,
+						"Board"     => $board,
+						"EventDB"   => $EventDB
 					];
 					break;
-
-				// Показать: Счёт на начало периода
-				case "ShowBoardStartPeriod":
-					$tempNumberPeriod = (int)$dataJson['Value'];
-					if ($tempNumberPeriod > 1) {
-						$tempCountPeriodLeft  = (int)$EventDB['CountFixPeriod'][($tempNumberPeriod - 1)]['Left'];
-						$tempCountPeriodRight = (int)$EventDB['CountFixPeriod'][($tempNumberPeriod - 1)]['Right'];
-					}
-					else {
-						$tempCountPeriodLeft  = 0;
-						$tempCountPeriodRight = 0;
-					}
+				// Счёт на начало периода
+				case $action === "ShowBoardStartPeriod":
+				// Счёт на конец периода
+				case $action === "ShowBoardEndPeriod":
+				// Финальный счет
+				case $action === "ShowBoardFinalResultBottom":
 					$ReturnJsonToWeb = [
 						"timestamp"        => time(),
-						"dAction"          => $dataJson['Action'],
-						"Board"            => $dataJson['Board'],
-						"NumberPeriod"     => $tempNumberPeriod,
-						"CountPeriodLeft"  => $tempCountPeriodLeft,
-						"CountPeriodRight" => $tempCountPeriodRight,
-						"PlayerLeft"       => $EventDB['PlayerLeft'],
-						"PlayerRight"      => $EventDB['PlayerRight']
-					];
-					$tempNumberPeriod = 1;
-					break;
-				// Показать раздевалку команды
-				case "ShowBoardTeamRoom":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"TeamName"  => $EventDB['Player'.$dataJson['TeamPosition']]['FullName'],
-						"TeamLogo"  => $EventDB['Player'.$dataJson['TeamPosition']]['Logo'],
+						"dAction"          => $action,
+						"Board"            => $board,
+						"EventDB"          => $EventDB,
+						"NumberPeriod"     => (int)$dataJson['Value'],
 					];
 					break;
-				// Показать: Послематчевые буллиты
-				case "ShowBoardShootout_1_5":
-				case "ShowBoardShootout_6_6":
-				case "ShowBoardShootout_6_7":
-					unset($tempShootout);
-					$tempShootout = [];
+				// Буллиты
+				case $action === "ShowBoardShootoutUpdate":
+				case $action === "ShowBoardShootout":
+					$tempSOScoreLeft  = count(array_filter($EventDB['Shootout']['Left']));
+					$tempSOScoreRight = count(array_filter($EventDB['Shootout']['Right']));
+					$EventDB['Shootout']["Result"]['Left'] = $tempSOScoreLeft;
+					$EventDB['Shootout']["Result"]['Right'] = $tempSOScoreRight;
+
+					$tempSOCountLeft  = count($EventDB['Shootout']['Left']);
+					$tempSOCountRight = count($EventDB['Shootout']['Right']);
+
+					
+					$EventDB['Shootout']['isPrimary'] = $tempSOCountLeft <= $EventDB['Shootout']['Mode'] && $tempSOCountRight <= $EventDB['Shootout']['Mode'];
+					$EventDB['Shootout']['Winner'] = null;
+					$EventDB['Shootout']['Finished'] = 0;
+					//Основная серия булитов
+					if ($EventDB['Shootout']['isPrimary']) {
+						$EventDB['Shootout']['Round'] = max($tempSOCountLeft,$tempSOCountRight,1);
+						$tempSORemainingLeft  = $EventDB['Shootout']['Mode'] - $tempSOCountLeft;
+						$tempSORemainingRight = $EventDB['Shootout']['Mode'] - $tempSOCountRight;
+						if ($tempSOScoreLeft > $tempSOScoreRight - $tempSORemainingRight) {
+							$EventDB['Shootout']['Winner'] = 'Left';
+							$EventDB['Shootout']['Finished'] = 1;
+						}
+						elseif ($tempSOScoreRight > $tempSOScoreLeft - $tempSORemainingLeft) {
+							$EventDB['Shootout']['Winner'] = 'Right';
+							$EventDB['Shootout']['Finished'] = 1;
+						}
+						elseif ($tempSOCountLeft === $EventDB['Shootout']['Mode'] && $tempSOCountRight === $EventDB['Shootout']['Mode']) {
+							//$EventDB['Shootout']['Winner'] = ;
+							//$EventDB['Shootout']['Finished'] = 0;
+						}
+					}
+					else {
+						$EventDB['Shootout']['Round'] = max($tempSOCountLeft,$tempSOCountRight,1);
+						if ($tempSOCountLeft === $tempSOCountRight && $tempSOScoreLeft !== $tempSOScoreRight) {
+							$EventDB['Shootout']['Winner'] = ($tempSOScoreLeft > $tempSOScoreRight) ? 'Left' : 'Right';
+							$EventDB['Shootout']['Finished'] = 4;
+						}
+					}
+
+
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"Shootout"  => $EventDB['Shootout'],
+						"dAction"   => $action,
+						"Board"     => $board,
 						"Left"      => [
 							"Logo"      => $EventDB['PlayerLeft']['Logo'],
 							"ShortName" => $EventDB['PlayerLeft']['ShortName']
@@ -2404,109 +2167,20 @@ function FuncWorks($data, $connection) {
 							"Logo"      => $EventDB['PlayerRight']['Logo'],
 							"ShortName" => $EventDB['PlayerRight']['ShortName']
 						],
-					];
-					break;
-				// Показать: Послематчевые буллиты
-				case "ShowBoardShootoutUpdate":
-					$ShootoutNumber = 1;
-					$ShootoutCount = 0;
-					foreach ($EventDB['Shootout'] as $key => $value) {  
-						if (($key < 1 && $key > 15) && $key !="Rezult") {
-							unset($EventDB['Shootout'][$key]);
-						}
-						$ShootoutNumber++;
-					}
-					$ShootoutNumber = 1;
-					for ($i = 1; $i <= 15; $i++) {
-						list($ShootoutNumber, $ShootoutCount) = explode('-', $dataJson['Value']);
-						$ShootoutNumber = (int)$ShootoutNumber;
-						$ShootoutCount = (int)$ShootoutCount;
-						if ($ShootoutCount != 1 && $ShootoutCount != 2) {
-							$ShootoutCount = 0;
-						}
-						if ($ShootoutNumber == $i) {
-							if (!is_object($EventDB['Shootout'][$i])) {
-								#$EventDB['Shootout'][$i]['Left']  = 0;
-								#$EventDB['Shootout'][$i]['Right'] = 0;
-							}
-							$EventDB['Shootout'][$i][$dataJson['TeamPosition']] = $ShootoutCount;
-						}
-					}
-					$ShootoutNumber = 0;
-					$ShootoutCount  = 0;
-					# Булиты левой команды
-					$tempShootoutSummaryLeft  = 0;
-					$tempShootoutSummaryRight = 0;
-					foreach($EventDB['Shootout'] as $key => $value) {
-						#echo $key ."=\n";
-						if ($key != "Result" && $value['Left'] == 1) {
-							$tempShootoutSummaryLeft = $tempShootoutSummaryLeft+1;
-						}
-						if ($key != "Result" && $value['Right'] == 1) {
-							$tempShootoutSummaryRight = $tempShootoutSummaryRight+1;
-						}
-						#echo "L=" . $value['Left'] ."\n";
-						#echo "R=" . $value['Right'] ."\n";
-					}
-					$EventDB['Shootout']["Result"]['Left'] = $tempShootoutSummaryLeft;
-					$EventDB['Shootout']["Result"]['Right'] = $tempShootoutSummaryRight;
-					$tempShootoutSummaryLeft  = 0;
-					$tempShootoutSummaryRight = 0;
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"Value"     => $EventDB['Shootout']
+						"Shootout"  => $EventDB['Shootout']
 					];
 					break;
 
-				// Показать: Финальный счет
-				case "ShowBoardFinalResultBottom":
+				// Скрыть титры
+				case str_starts_with($action ?? '', 'Hide'):
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board'],
-						"CountLeft"  => $EventDB['CountFixPeriod'][6]['Left'],
-						"CountRight" => $EventDB['CountFixPeriod'][6]['Right'],
-						"PlayerLeft"  => $EventDB['PlayerLeft'],
-						"PlayerRight" => $EventDB['PlayerRight']
-					];
-					break;
-				// Скрыть комментаторов
-				case "HideCommentators":
-				case "HideJudges":
-				case "HideWelcome":
-				case "HideCount":
-				case "HideGoal2":
-				case "HideLogo1":
-				case "HideStart":
-				case "HideListPlayer":
-				case "HideStart5Player":
-				case "HideStart5LeftAndRight":
-				case "HidePlayerEjection":
-				case "HidePlayerGoal":
-				case "HidePlayerTeam":
-				case "HideTrainerTeam":
-				case "HideEndPeriod":
-				case "HideStartPeriod":
-				case "HideEmptyNet":
-				case "HidePenaltyShot":
-				case "HideDelayedPenalty":
-				case "HidePullGoalie":
-				case "HideTeamRoom":
-				case "HideShootout_1_5":
-				case "HideShootout_6_6":
-				case "HideShootout_6_7":
-				case "HideFinalResultBottom":
-				case "HidePause":
-					$ReturnJsonToWeb = [
-						"timestamp" => time(),
-						"dAction"   => $dataJson['Action'],
-						"Board"     => $dataJson['Board']
+						"dAction"   => $action,
+						"Board"     => $board
 					];
 					break;
 				//Перезагрузка конфиг. файла
-				case "ReOpenINI":
+				case $action === "ReOpenINI":
 					// Обрабатываем конфигурационный файл по умолчанию: config-default.ini
 					$configDefault = parse_ini_file(__DIR__ . "/config-default.ini");
 					// Обрабатываем локальный конфигурационный файл: config-local.ini
@@ -2586,8 +2260,10 @@ $ws_worker->onConnect = function($connection) use (&$ini, &$users) {
 $ws_worker->onMessage = function($connection, $data) use (&$EventDB, &$ini, &$users) {
 	if ($users[$connection->id]['admin'] == 1) {
 		if (in_array('All', $users[$connection->id]['role'], true)) {
-			if ($ini["PrintConsoleInfo"] == "y") {echo "---------------------------------------------------------------------\n";}
-			if ($ini["PrintConsoleInfo"] == "y") {echo "У пользователя полные права\n";}
+			if ($ini["PrintConsoleInfo"] == "y") {
+				echo "---------------------------------------------------------------------\n";
+				echo "У пользователя полные права\n";
+			}
 			FuncWorks($data, $connection);
 		}
 		else {
@@ -2706,8 +2382,11 @@ $ws_worker->onWorkerStart = function() use (&$EventDB, &$ini, &$EventsTimer, &$E
 							//if ($ini["PrintConsoleInfo"] == "y") { echo "Stop ${Modify} >>>>>>>>>>>\n";}
 						}
 
-						// 8: Флаги сирен: 0-ой бит основная, 1 - команд, 2 - судей, 4 - 24-сек.
-						//echo "[Alarm] => " . $byteArray["Chet8"] . "\n";
+						// 8: Флаги сирен: 1 основная, 2 команд, 4 - судей, 10 - 24-сек.
+						$Modify += EditCurrentEvent('AlarmMain', ['Count' => (int)($byteArray["Chet8"])]);
+						$Modify += EditCurrentEvent('AlarmTeam', ['Count' => (int)($byteArray["Chet8"])]);
+						$Modify += EditCurrentEvent('AlarmRef',  ['Count' => (int)($byteArray["Chet8"])]);
+						$Modify += EditCurrentEvent('AlarmShort',['Count' => (int)($byteArray["Chet8"])]);
 					}
 					$index+=9;
 				}
@@ -2772,8 +2451,8 @@ $ws_worker->onWorkerStart = function() use (&$EventDB, &$ini, &$EventsTimer, &$E
 					if ($Modify >= 1) {
 						PowerPlay();
 						$ReturnData = [
-							'dAction' => 'Update',
-							'Count' => [
+							'dAction' => 'UpdateScore',
+							'Score' => [
 								'Left'  => $EventDB['CountPlayerLeft']['Count'],
 								'Right' => $EventDB['CountPlayerRight']['Count'],
 							],
