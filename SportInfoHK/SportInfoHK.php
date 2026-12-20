@@ -105,6 +105,7 @@ $EventDBDefault = [
 			]
 		]
 	],
+	'ScoreMode' => 'auto',
 	'Score' => [
 		'Left'  => -1,
 		'Right' => -1
@@ -443,6 +444,7 @@ function ReadDBEvent($EventUID  = false) {
 	if ($tempEventDB['DBVersion'] == $EventDBDefault['DBVersion']) {
 		if ($ini["PrintConsoleInfo"] == "y") {echo "База актуальной версии!\n";}
 		$EventDB = $tempEventDB;
+		$EventDB['ScoreMode'] ??= 'auto';
 		return true;
 	}
 	else {
@@ -1525,8 +1527,24 @@ function FuncWorks($data, $connection) {
 			$board = $dataJson['Board'];
 			$teamPosition = (!empty($dataJson['TeamPosition']) && $dataJson['TeamPosition'] === 'Right') ? 'Right' : 'Left';
 			switch (true) {
+				case $action === "SetScoreMode":
+					if (!in_array($dataJson['Value'] ?? null, ['manual', 'auto'], true)
+						|| empty($EventDB['UID']) || ($dataJson['EventUID'] ?? null) !== $EventDB['UID']) {
+						$connection->send(json_encode(['dAction' => 'ListCurrentEvent', 'Event' => $EventDB]));
+						return;
+					}
+					$EventDB['ScoreMode'] = $dataJson['Value'];
+					$ReturnJsonToWeb = [
+						'dAction' => 'ScoreModeChanged',
+						'Event' => $EventDB
+					];
+					break;
 				// Обновление счета
 				case $action === "UpdateScore":
+					// В ручном режиме не запускаем и связанные с пакетом триггеры.
+					if (($EventDB['ScoreMode'] ?? 'auto') === 'manual') {
+						return;
+					}
 					EditCurrentEvent('ScoreLeft',  ['Count' => $dataJson['ScoreLeft']]);
 					EditCurrentEvent('ScoreRight', ['Count' => $dataJson['ScoreRight']]);
 					EditCurrentEvent('Period',     ['Count' => $dataJson['Period']]);
@@ -1638,6 +1656,7 @@ function FuncWorks($data, $connection) {
 						"timestamp"   => time(),
 						"dAction"     => "ListEvents",
 						"ListEvents"  => $EventDBList,
+						"ScoreMode"   => $EventDB['ScoreMode'] ?? 'auto',
 						"SelectEvent" => $EventDB['UID'],
 					];
 					break;
@@ -1938,36 +1957,20 @@ function FuncWorks($data, $connection) {
 				// Обновить период матча
 				case $action === "PeriodPlus":
 				case $action === "PeriodMinus":
-				
-					if ($action == "CountPlayerLeftPlus") {
-						$EventDB['Score']['Left']++;
+					if (($EventDB['ScoreMode'] ?? 'auto') !== 'manual'
+						|| (isset($dataJson['EventUID']) && $dataJson['EventUID'] !== $EventDB['UID'])) {
+						$connection->send(json_encode(['dAction' => 'ListCurrentEvent', 'Event' => $EventDB]));
+						return;
 					}
-					if ($action == "CountPlayerLeftMinus") {
-						$EventDB['Score']['Left']--;
-					}
-					if ($action == "CountPlayerPlus" && $teamPosition == 'Left') {
-						$EventDB['Score']['Left']++;
-					}
-					if ($action == "CountPlayerPlus" && $teamPosition == 'Right') {
-						$EventDB['Score']['Right']++;
-					}
-					if ($action == "CountPlayerMinus" && $teamPosition == 'Left') {
-						$EventDB['Score']['Left']--;
-					}
-					if ($action == "CountPlayerMinus" && $teamPosition == 'Right') {
-						$EventDB['Score']['Right']--;
-					}
-					if ($action == "CountPlayerRightPlus") {
-						$EventDB['Score']['Right']++;
-					}
-					if ($action == "CountPlayerRightMinus") {
-						$EventDB['Score']['Right']--;
-					}
-					if ($action == "PeriodPlus") {
-						$EventDB['Period']++;
-					}
-					elseif ($action == "PeriodMinus") {
-						$EventDB['Period']--;
+					$delta = str_ends_with($action, 'Plus') ? 1 : -1;
+					if (str_starts_with($action, 'Period')) {
+						$period = max(0, (int)$EventDB['Period']);
+						$EventDB['Period'] = max(0, $period + $delta);
+					} else {
+						// Поддерживаем и старые команды CountPlayerLeftPlus и CountPlayerRightMinus.
+						$side = str_contains($action, 'Left') ? 'Left' : (str_contains($action, 'Right') ? 'Right' : $teamPosition);
+						$score = max(0, (int)$EventDB['Score'][$side]);
+						$EventDB['Score'][$side] = max(0, $score + $delta);
 					}
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
@@ -2003,8 +2006,6 @@ function FuncWorks($data, $connection) {
 					//$EventDB['GameOverTemp'] = 1;
 					break;
 				//#########################################################################
-
-				
 				// Показать карточку игрока забившего гол
 				case $action === "ShowBoardTeamPlayerPlayerGoal":
 				// Показать карточку оштрафованного игрока

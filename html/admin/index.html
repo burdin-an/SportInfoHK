@@ -108,20 +108,24 @@
 					</div>
 					<div class="container mt-5">
 						<div class="row">
+							<div v-if="ScoreMode === 'auto'" class="col-12 text-center mb-2">
+								Счёт и период обновляются автоматически.
+								<a href="/admin/Panel.html">Изменить режим на вкладке «Титры»</a>
+							</div>
 							<div class="col text-center">
 								Счёт команды (Левая)<br>
-								<button @click="SendData('CountPlayerPlus','','All','Left')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
-								<button @click="SendData('CountPlayerMinus','','All','Left')" class="btn btn-lg btn-warning me-2" type="button">-1</button>
+								<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerPlus','','All','Left')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
+								<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerMinus','','All','Left')" class="btn btn-lg btn-warning me-2" type="button">-1</button>
 							</div>
 							<div class="col text-center">
 								Счёт команды (Правая)<br>
-								<button @click="SendData('CountPlayerPlus','','All','Right')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
-								<button @click="SendData('CountPlayerMinus','','All','Right')" class="btn btn-lg btn-warning me-2" type="button">-1</button>
+								<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerPlus','','All','Right')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
+								<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerMinus','','All','Right')" class="btn btn-lg btn-warning me-2" type="button">-1</button>
 							</div>
 							<div class="col text-center">
 								Период<br>
-								<button @click="SendData('PeriodPlus')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
-								<button @click="SendData('PeriodMinus')" class="btn btn-lg btn-warning me-2" type="button">-1</button>
+								<button :disabled="ScoreMode !== 'manual'" @click="SendData('PeriodPlus')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
+								<button :disabled="ScoreMode !== 'manual'" @click="SendData('PeriodMinus')" class="btn btn-lg btn-warning me-2" type="button">-1</button>
 							</div>
 							<div class="col text-center">
 								Фиксация счета:<br>

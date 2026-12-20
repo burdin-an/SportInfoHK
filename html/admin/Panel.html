@@ -59,6 +59,23 @@
 						<option v-for="(row, index) in TypeList" :value="index">{{ row.Name }}</option>
 					</select>
 				</div>
+				<div class="col-12 col-lg-6 text-center">
+					<div class="btn-group" role="group" aria-label="Режим ведения счёта">
+						<button v-for="(label, mode) in {manual: 'Вручную', auto: 'Автоматически'}"
+							:key="mode" type="button" class="btn btn-outline-primary"
+							:class="{active: ScoreMode === mode}" :aria-pressed="ScoreMode === mode"
+							:disabled="!ScoreMode || !EventUID"
+							@click="mode !== ScoreMode && SendData('SetScoreMode', false, mode)">{{ label }}</button>
+					</div>
+					<strong v-if="ScoreMode" class="ms-3">{{ Score.Left }} : {{ Score.Right }}</strong>
+					<div class="small mt-1" role="status">
+						<span v-if="!connected" class="text-danger">Нет связи с сервером. Подключение…</span>
+						<span v-else-if="!EventUID">Выберите матч на вкладке «Общее»</span>
+						<span v-else-if="ScoreMode === 'manual'">Счёт и период меняются вручную. Время и удаления зафиксированы.</span>
+						<span v-else-if="ScoreMode === 'auto'">Счёт, период, время и удаления поступают через UpdateScore.</span>
+						<span v-else class="text-danger">Сервер не поддерживает переключение режима.</span>
+					</div>
+				</div>
 			</div>
 		</div>
 		<div v-if="TypeSelected == 0">
@@ -109,18 +126,18 @@
 					</div>
 					<div class="col text-center">
 						Счёт команды (Левая)<br>
-						<button @click="SendData('CountPlayerPlus','Left')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
-						<button @click="SendData('CountPlayerMinus','Left')" class="btn btn-lg btn-warning me-2" type="button">-1</button>
+						<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerPlus','Left')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
+						<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerMinus','Left')" class="btn btn-lg btn-warning me-2" type="button">-1</button>
 					</div>
 					<div class="col text-center">
 						Счёт команды (Правая)<br>
-						<button @click="SendData('CountPlayerPlus','Right')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
-						<button @click="SendData('CountPlayerMinus','Right')" class="btn btn-lg btn-warning me-2" type="button">-1</button>
+						<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerPlus','Right')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
+						<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerMinus','Right')" class="btn btn-lg btn-warning me-2" type="button">-1</button>
 					</div>
 					<div class="col text-center pb-3">
 						Период<br>
-						<button @click="SendData('PeriodPlus')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
-						<button @click="SendData('PeriodMinus')" class="btn btn-lg btn-warning" type="button">-1</button>
+						<button :disabled="ScoreMode !== 'manual'" @click="SendData('PeriodPlus')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
+						<button :disabled="ScoreMode !== 'manual'" @click="SendData('PeriodMinus')" class="btn btn-lg btn-warning" type="button">-1</button>
 					</div>
 				</div>
 				<div class="row row-cols-3">
@@ -310,8 +327,8 @@
 							</div>
 							<div class="col text-center bg-secondary text-white pb-3">
 								Счёт команды<br>
-								<button @click="SendData('CountPlayerPlus','','All','Left')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
-								<button @click="SendData('CountPlayerMinus','','All','Left')" class="btn btn-lg btn-warning" type="button">-1</button>
+								<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerPlus','Left')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
+								<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerMinus','Left')" class="btn btn-lg btn-warning" type="button">-1</button>
 							</div>
 						</div>
 						<div class="row">
@@ -374,8 +391,8 @@
 							</div>
 							<div class="col text-center bg-info text-dark pb-3">
 								Счёт команды<br>
-								<button @click="SendData('CountPlayerPlus','','All','Right')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
-								<button @click="SendData('CountPlayerMinus','','All','Right')" class="btn btn-lg btn-warning" type="button">-1</button>
+								<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerPlus','Right')"  class="btn btn-lg btn-warning me-2" type="button">+1</button>
+								<button :disabled="ScoreMode !== 'manual'" @click="SendData('CountPlayerMinus','Right')" class="btn btn-lg btn-warning" type="button">-1</button>
 							</div>
 						</div>
 						<div class="row">

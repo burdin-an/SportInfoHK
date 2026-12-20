@@ -15,7 +15,12 @@
 const AdminApp = {
 	data() {
 		return {
-			connected: 0,
+			connected: false,
+			socket: null,
+			reconnectTimer: null,
+			ScoreMode: null,
+			EventUID: null,
+			Score: {},
 			TypeSelected: 0,
 			TypeList: TypeList,
 			PlayerLeft: [],
@@ -44,58 +49,63 @@ const AdminApp = {
 			this.ShootoutMode = Mode;
 			this.ShootoutRound = Math.max(Number(Shootout['Round']) || 1, LeftCount, RightCount, 1);
 		},
-		// Оправляем данные
+		connectWebSocket() {
+			const ws = new WebSocket(WebSocketURL);
+			this.socket = ws;
+			ws.onopen = () => {
+				this.connected = true;
+				this.SendData('GetCurrentEvent');
+			};
+			ws.onmessage = ({data}) => {
+				const msg = JSON.parse(data);
+				if (msg.dAction === 'ChangeCurrentEvent') {
+					this.ScoreMode = null;
+					this.SendData('GetCurrentEvent');
+				}
+				if (msg.dAction === 'ListCurrentEvent' || msg.dAction === 'ScoreModeChanged') {
+					const event = msg.Event || {};
+					this.EventUID = event.UID;
+					this.ScoreMode = event.ScoreMode;
+					this.Score = event.Score || {};
+					this.PlayerLeft = event.PlayerLeft || {};
+					this.PlayerRight = event.PlayerRight || {};
+					for (const team of [this.PlayerLeft, this.PlayerRight]) {
+						if (team.Players?.length < 2) team.Players = [];
+					}
+					this.UpdateShootoutState(event.Shootout);
+				}
+				if (msg.dAction === 'UpdateScore' && msg.EventDB?.UID === this.EventUID) {
+					this.Score = msg.EventDB.Score;
+				}
+				if (msg.Shootout) this.UpdateShootoutState(msg.Shootout);
+			};
+			ws.onclose = () => {
+				this.connected = false;
+				this.ScoreMode = null;
+				this.reconnectTimer = setTimeout(() => this.connectWebSocket(), 1000);
+			};
+		},
 		SendData(Action, TeamPosition=false, Value=false) {
-			var data = this;
-			if (!Action) {
-				console.log('Отправка данных без действия');
+			if (this.socket?.readyState !== WebSocket.OPEN) return;
+			if (Action !== 'GetCurrentEvent' && Action !== 'SetScoreMode' && this.TypeSelected == 0) {
+				alert('Укажите какие титры!');
 				return;
 			}
-			let ws;
-			ws = new WebSocket(WebSocketURL);
-			ws.onopen = function() {
-				console.log('WebSocket подключен');
-				let msg = {
-					"Action": Action,
-					"Board": data.TypeList[data.TypeSelected].Key,
-					"TeamPosition": TeamPosition ?  TeamPosition : "Right",
-					"Value": Value,
-				};
-				if (Action != "GetCurrentEvent" && data.TypeSelected == 0) {
-					alert('Укажите какие титры!');
-				}
-				else {
-					ws.send(JSON.stringify(msg));
-				}
-			};
-			ws.onmessage = function(evt) {
-				JSONData = JSON.parse(evt.data);
-				if (JSONData['dAction'] == "ListCurrentEvent") {
-					data.PlayerLeft = JSONData['Event']['PlayerLeft'];
-					if (data.PlayerLeft['Players'].length < 2) {
-						data.PlayerLeft['Players'] = [];
-					}
-					data.PlayerRight = JSONData['Event']['PlayerRight'];
-					if (data.PlayerRight['Players'].length < 2) {
-						data.PlayerRight['Players'] = [];
-					}
-				}
-				if (JSONData['Shootout']) {
-					data.UpdateShootoutState(JSONData['Shootout']);
-				}
-				ws.close();
-			};
-			ws.onerror = function(err) {
-				console.error('Socket encountered error: ', err.message, 'Closing socket');
-				ws.close();
-			};
-			ws.onclose = function(err) {
-				console.info('Closing socket');
-			};
+			this.socket.send(JSON.stringify({
+				Action, Value,
+				Board: this.TypeList[this.TypeSelected].Key,
+				TeamPosition: TeamPosition || 'Right',
+				EventUID: this.EventUID,
+			}));
 		}
 	},
 	mounted() {
-		this.SendData('GetCurrentEvent');
+		this.connectWebSocket();
+	},
+	beforeUnmount() {
+		clearTimeout(this.reconnectTimer);
+		this.socket.onclose = null;
+		this.socket.close();
 	}
 };
 Vue.createApp(AdminApp).mount('#AdminApp');

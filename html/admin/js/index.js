@@ -18,6 +18,7 @@ const AdminApp = {
 	data() {
 		return {
 			connected: 1,
+			ScoreMode: null,
 			
 			Event: {
 				PlayerLeft: {
@@ -61,12 +62,17 @@ const AdminApp = {
 				console.log('Данные прилетели');
 				JSONData = JSON.parse(evt.data);
 				if (JSONData['dAction'] == "ListEvents") {
+					data.ScoreMode = JSONData.ScoreMode;
 					data.EventsList = null;
 					data.EventsList = JSONData.ListEvents;
 					data.EventSelectedUID = JSONData.SelectEvent;
 					data.EventLoad = 1;
 				}
+				else if (JSONData.dAction === 'ScoreModeChanged') {
+					data.ScoreMode = JSONData.Event.ScoreMode;
+				}
 				else if (JSONData['dAction'] == "ChangeCurrentEvent") {
+					data.ScoreMode = null;
 					console.log('WebSocket connected1');
 					data.SendData("GetEventsList");
 				}
