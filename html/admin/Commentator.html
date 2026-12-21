@@ -22,37 +22,51 @@
 	<script type="text/javascript" charset="utf-8" src="/js/bootstrap.bundle.min.js"></script>
 	<script type="text/javascript" charset="utf-8" src="/js/vue.global.prod.js"></script>
 	<script type="text/javascript" charset="utf-8" src="/js/mainConfig.js"></script>
+	<style>
+		[v-cloak] { display: none; }
+		body { background: #f4f6fa; color: #192c44; }
+		.task { border-left: 4px solid transparent; overflow-wrap: anywhere; }
+		.task[aria-current="true"] { background: #eaf3ff; border-left-color: #0d6efd; }
+		.task:hover { background: #f0f6ff; }
+		.tasks { max-height: 65vh; overflow-y: auto; }
+		.address { font-family: monospace; font-variant-numeric: tabular-nums; }
+		.card { border-color: #dde3eb; border-radius: .75rem; overflow: hidden; }
+		.form-switch .form-check-input { cursor: pointer; }
+	</style>
 </head>
 <body>
+	<nav class="bg-white border-bottom" aria-label="Разделы админки">
+		<div class="container-xl d-flex flex-wrap align-items-center gap-3 py-3">
+			<a href="/admin/" class="text-decoration-none">Общее</a>
+			<a href="/admin/Panel.html" class="text-decoration-none">Титры</a>
+			<div class="dropdown">
+				<button type="button" class="btn btn-link text-decoration-none dropdown-toggle p-0" data-bs-toggle="dropdown" aria-expanded="false">Управление</button>
+				<ul class="dropdown-menu">
+					<li><a class="dropdown-item" href="/admin/Events.html">Мероприятия</a></li>
+					<li><a class="dropdown-item" href="/admin/GameName.html">Название матчей</a></li>
+					<li><a class="dropdown-item" href="/admin/GamePlace.html">Место проведения матчей</a></li>
+					<li><a class="dropdown-item" href="/admin/Teams.html">Команды</a></li>
+					<li><a class="dropdown-item" href="/admin/Judge.html">Судейская бригада</a></li>
+					<li><span class="dropdown-item active" aria-current="page">Комментаторы</span></li>
+					<li><a class="dropdown-item" href="/admin/Trigger.html">Планировщик</a></li>
+				</ul>
+			</div>
+		</div>
+	</nav>
 	<h1 class="text-center">Комментаторы:</h1>
 
 	<div id="AdminApp">
 		<div class="container">
 			<div class="row mb-3">
 				<div class="col">
-					<div class="btn-group dropdown me-3">
-						<button class="btn btn-lg btn-success dropdown-toggle" type="button" id="dropdownMenuButton1" data-bs-toggle="dropdown" aria-expanded="false">
-							Разделы
-						</button>
-						<ul class="dropdown-menu" aria-labelledby="dropdownMenuButton1">
-							<li class="bg-info"><a class="dropdown-item" href="/admin/"><--Назад в админку</a></li>
-							<li class="bg-warning"><a class="dropdown-item" href="/admin/Events.html">1)Мероприятия</a></li>
-							<li class="bg-warning"><a class="dropdown-item" href="/admin/Teams.html">2)Команды</a></li>
-							<li class="bg-warning"><a class="dropdown-item" href="/admin/GameName.html">3)Название матчей</a></li>
-							<li class="bg-warning"><a class="dropdown-item" href="/admin/GamePlace.html">4)Место проведения матчей</a></li>
-							<li class="bg-warning"><a class="dropdown-item" href="/admin/Judge.html">5)Судьи</a></li>
-							<li class="bg-success"><a class="dropdown-item text-white" href="/admin/Commentator.html">6)Комментаторы</a></li>
-							<li class="bg-warning"><a class="dropdown-item" href="/admin/Trigger.html">7)Планировщик</a></li>
-						</ul>
-					</div>
 					<div class="btn-group me-3">
-						<button class="btn btn-lg btn-secondary" type="button" @click="createCommentator">Создать</button>
+						<button class="btn btn-secondary" type="button" @click="createCommentator">Создать</button>
 					</div>
 					<div class="btn-group me-3" v-if="CommentatorSelected != 0">
-						<button class="btn btn-lg btn-success" type="button" @click="saveCommentator">Сохранить</button>
+						<button class="btn btn-success" type="button" @click="saveCommentator">Сохранить</button>
 					</div>
 					<div class="btn-group me-3" v-if="CommentatorSelected != 0">
-						<button class="btn btn-lg btn-danger" type="button" @click="deleteCommentator">Удалить</button>
+						<button class="btn btn-danger" type="button" @click="deleteCommentator">Удалить</button>
 					</div>
 				</div>
 			</div>
