@@ -95,6 +95,7 @@
 						</div>
 						<hr>
 						<h3 class="h6 mb-1">Условия срабатывания</h3>
+						<p v-if="draft.Events.PowerPlay" class="small text-muted">Задание выполняется только в момент выбранного события. Остальные условия проверяются в этот же момент.</p>
 						<p class="small text-muted">Оставьте поле пустым, чтобы не учитывать его. Ноль — отдельное значение.</p>
 						<div class="row g-3">
 							<label v-for="field in fields" :key="field.key" :class="field.options ? 'col-sm-6' : 'col-4'">

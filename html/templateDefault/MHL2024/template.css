@@ -1969,6 +1969,18 @@ html,body {
 	background-repeat: no-repeat;
 	background-size: contain;
 }
+.cl_boardPlayerEjection #PlayerTeamPhoto {
+	position: absolute;
+	left: 135px;
+	bottom: 0;
+	width: 130px;
+	height: 170px;
+	background: center bottom / contain no-repeat;
+	transform: skewX(10deg);
+}
+.cl_boardPlayerEjection:has(#PlayerTeamPhoto) #TeamLogo {
+	width: 110px;
+}
 .cl_boardPlayerEjection_Number {
 	display: inline-block;
 	background-color: #CF1717;

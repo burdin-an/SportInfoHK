@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Голы · Комментатор арены</title>
+	<link rel="stylesheet" href="/css/GoalAdd.css">
+	<script defer src="/js/vue.global.prod.js"></script>
+	<script defer src="/js/mainConfig.js"></script>
+	<script defer src="/js/GoalAdd.js"></script>
+</head>
+<body>
+<main id="goals" v-cloak>
+	<header>
+		<h1>Комментатор арены</h1>
+		<span class="status" :class="{online: ready}" role="status">{{ status }}</span>
+	</header>
+	<p v-if="!uid" class="card">{{ ready ? 'Выберите матч в панели управления.' : 'Ожидание данных матча…' }}</p>
+	<template v-else>
+		<section class="board" aria-label="Табло матча">
+			<div v-for="team in teams" :key="team.side" :class="['club', team.side]">
+				<img v-if="team.logo" :src="'/LogoTeamLocal/' + team.logo + '.png'" alt="" @error="$event.target.hidden = true" :key="team.logo">
+				<div><strong>{{ team.name }}</strong><small>{{ team.full }}</small></div>
+			</div>
+			<div class="clock">
+				<b>{{ scoreText(score) }}</b>
+				<span>{{ periodText(period) }} · {{ timeText(timer.Min, timer.Sec) }}</span>
+			</div>
+		</section>
+		<p v-if="finished" class="notice">Матч завершён. История доступна для просмотра.</p>
+		<p v-if="notice" class="notice" role="status">{{ notice }}</p>
+		<section class="card" v-if="!finished" ref="editor">
+			<div class="line">
+				<h2>{{ form ? (form.ID ? 'Гол №' + form.ID : 'Новый гол') + ' · ' + activeTeam.name : 'Ввод гола' }}</h2>
+				<span class="draft" v-if="pending.length">Черновиков — {{ pending.length }}</span>
+			</div>
+			<template v-if="!form">
+				<p v-if="pending.length">Выберите «Заполнить» в истории, чтобы внести игроков в существующий черновик.</p>
+				<p v-else>Черновик появится после нажатия «Гол» на пульте. Для ручного ввода выберите команду.</p>
+				<div class="manual">
+					<button v-for="team in teams" :key="team.side" @click="openGoal({Team: team.side})" :disabled="!ready">
+						+ Гол · {{ team.name }}
+					</button>
+				</div>
+			</template>
+			<form v-else @submit.prevent="save" :key="form.ID || form.Team">
+				<fieldset :disabled="saving || !ready">
+					<small style="margin-bottom: .75rem">Можно указать одного или двух ассистентов. Если передач не было, оставьте оба поля «Без ассистента».</small>
+					<div class="players">
+						<label v-for="(label, i) in ['Ассистент 1', 'Ассистент 2', 'Игрок, забивший гол']" :key="label">
+							{{ label }}
+							<select v-model="form.numbers[i]" :required="i === 2" :class="{scorer: i === 2}">
+								<option value="">{{ i === 2 ? 'Выберите игрока' : 'Без ассистента' }}</option>
+								<option v-for="p in activeTeam.players" :key="p.num" :value="p.num"
+									:disabled="form.numbers.some((n, j) => i !== j && n === p.num)">
+									№ {{ p.num }} · {{ p.name }}
+								</option>
+							</select>
+						</label>
+					</div>
+					<div class="details">
+						<label>Игровое время
+							<input v-model.trim="form.time" placeholder="ММ:СС" pattern="[0-9]{1,2}:[0-5][0-9]" required maxlength="5" title="Например, 17:40">
+						</label>
+						<label v-for="team in teams" :key="team.side">Счёт · {{ team.name }}
+							<input type="number" min="0" max="99" required v-model.number="form.score[team.side]">
+						</label>
+						<button type="button" @click="form.score = copyScore(score)" :disabled="!validScore(score)">Счёт с табло</button>
+					</div>
+					<div class="line actions">
+						<small>Проверьте время и счёт после гола. Табло и эфир не изменятся.</small>
+						<div class="buttons">
+							<button type="button" @click="cancel">Отмена</button>
+							<button class="primary" :disabled="!form.numbers[2] || changed">{{ saving ? 'Сохранение…' : 'Сохранить гол' }}</button>
+						</div>
+					</div>
+				</fieldset>
+			</form>
+			<p v-if="error" class="error" role="alert">{{ error }}</p>
+		</section>
+		<section class="history">
+			<h2>История голов <span>{{ history.length }}</span></h2>
+			<p v-if="!history.length">В этом матче голов пока нет.</p>
+			<article v-for="goal in history" :key="goal.ID" :class="{selected: form?.ID === goal.ID}">
+				<div><strong>{{ teamFor(goal.Team).name }}</strong>
+					<small>{{ periodText(goal.Period) }} · {{ timeText(goal.GameMin, goal.GameSec) }}</small>
+				</div>
+				<div>
+					<strong v-if="goal.Num">{{ playerName(goal.Team, goal.Num) }}</strong>
+					<span v-else class="draft">Черновик</span>
+					<small v-if="goal.Assists?.length">Ассистенты · {{ goal.Assists.map(n => playerName(goal.Team, n)).join(', ') }}</small>
+					<small v-else-if="goal.Num">Без ассистентов</small>
+				</div>
+				<b>{{ scoreText(goal.Score) }}</b>
+				<button v-if="!finished" :disabled="!ready || saving" @click="openGoal(goal)">
+					{{ form?.ID === goal.ID ? 'Загрузить заново' : goal.Num ? 'Изменить' : 'Заполнить' }}
+				</button>
+			</article>
+		</section>
+	</template>
+</main>
+</body>
+</html>

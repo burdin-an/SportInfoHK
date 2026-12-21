@@ -173,6 +173,10 @@ $EventDBDefault = [
 			'FullName' => ""
 		],
 	],
+	'PowerPlayHistory' => [],
+	'PowerPlayLastID' => 0,
+	'GoalHistory' => [],
+	'GoalLastID' => 0,
 	'PowerPlay' => [
 		'Left' => [
 			'Line1'  => [
@@ -301,6 +305,7 @@ function ReadTriggerFile () {
 // Настройки планировщика общие для всех матчей.
 const TRIGGER_FILE = __DIR__ . '/DB/Trigger-local.json';
 const TRIGGER_LIMITS = [
+	'PowerPlay' => null,
 	'min' => 99, 'sec' => 59, 'period' => 99, 'status' => 1, 'type' => 4,
 	'AlarmMain' => 1, 'AlarmTeam' => 1, 'AlarmRef' => 1, 'AlarmShort' => 1
 ];
@@ -333,6 +338,12 @@ function NormalizeTriggers($rows) {
 			throw new RuntimeException($prefix . 'Нужны условия из списка планировщика.');
 		}
 		foreach ($conditions as $key => $value) {
+			if ($key === 'PowerPlay') {
+				if (!in_array($value, ['PowerPlayAdd', 'PowerPlayEnd'], true)) {
+					throw new RuntimeException($prefix . 'Проверьте событие удаления.');
+				}
+				continue;
+			}
 			if (!(is_int($value) || (is_string($value) && ctype_digit($value)))
 				|| (int)$value < 0 || (int)$value > TRIGGER_LIMITS[$key]) {
 				throw new RuntimeException($prefix . 'Проверьте значение ' . $key . '.');
@@ -497,6 +508,10 @@ function ReadDBEvent($EventUID  = false) {
 		if ($ini["PrintConsoleInfo"] == "y") {echo "База актуальной версии!\n";}
 		$EventDB = $tempEventDB;
 		$EventDB['ScoreMode'] ??= 'auto';
+		$EventDB['GoalHistory'] ??= [];
+		$EventDB['GoalLastID'] ??= max(array_column($EventDB['GoalHistory'], 'ID') ?: [0]);
+		$EventDB['PowerPlayHistory'] ??= [];
+		$EventDB['PowerPlayLastID'] ??= max(array_column($EventDB['PowerPlayHistory'], 'ID') ?: [0]);
 		return true;
 	}
 	else {
@@ -1175,11 +1190,166 @@ function ReadPhotoPlayers ($dir) {
 	}
 	return $Return;
 }
+function UpdatePPL() {
+	UpdateHistoryVariables('PowerPlayHistory', 'PPL');
+}
+
+function UpdateHistoryVariables($history, $prefix) {
+	global $ini, $EventDB;
+	$fp = stream_socket_client($ini['COMPANION_ADDRESS']);
+	if (!$fp) return;
+	$recent = array_reverse(array_slice($EventDB[$history] ?? [], -10));
+	for ($i = 1; $i <= 10; $i++) {
+		$item = $recent[$i - 1] ?? null;
+		$id = $item['ID'] ?? '';
+		$text = '';
+		if ($item) {
+			$text = $history === 'GoalHistory'
+				? sprintf('%s\n%s', $item['Team'], $item['Num'] ?? '?')
+				: sprintf('%d\n%02d:%02d', $item['Num'], $item['Min'], $item['Sec']);
+		}
+		fwrite($fp, "CUSTOM-VARIABLE {$prefix}{$i}_ID SET-VALUE $id\n");
+		fwrite($fp, "CUSTOM-VARIABLE {$prefix}{$i}_TEXT SET-VALUE $text\n");
+	}
+	fclose($fp);
+}
+
+function RecordPowerPlay($team, $player) {
+	global $EventDB;
+	$history = &$EventDB['PowerPlayHistory'];
+	$id = ++$EventDB['PowerPlayLastID'];
+	$history[] = [
+		'ID' => $id, 'Team' => $team, 'Num' => (int)$player['Num'],
+		'Period' => $EventDB['Period'], 'GameMin' => $EventDB['Timer']['Min'],
+		'GameSec' => $EventDB['Timer']['Sec'], 'Min' => $player['Min'], 'Sec' => $player['Sec']
+	];
+	UpdatePPL();
+}
+
+function UpdatePowerPlayHistory($previous) {
+	global $EventDB;
+	$before = $after = 0;
+	foreach (['Left', 'Right'] as $team) {
+		// Контроллер может переместить игрока из второй строки в первую.
+		$numbers = [(int)$previous[$team]['Line1']['Num'], (int)$previous[$team]['Line2']['Num']];
+		$before += count(array_filter($numbers));
+		foreach (['Line1', 'Line2'] as $line) {
+			$player = $EventDB['PowerPlay'][$team][$line];
+			$num = (int)$player['Num'];
+			if (!$num) continue;
+			$after++;
+			$index = array_search($num, $numbers, true);
+			if ($index !== false) {
+				unset($numbers[$index]);
+				continue;
+			}
+			RecordPowerPlay($team, $player);
+			SchedulerEvent('PowerPlayAdd');
+		}
+	}
+	if ($before && !$after) SchedulerEvent('PowerPlayEnd');
+}
+
+function NewGoalEntry($team) {
+	global $EventDB;
+	return [
+		'ID' => ++$EventDB['GoalLastID'], 'Team' => $team, 'Num' => null,
+		'Assists' => [], 'Score' => null, 'Period' => $EventDB['Period'],
+		'GameMin' => $EventDB['Timer']['Min'], 'GameSec' => $EventDB['Timer']['Sec']
+	];
+}
+
+function SaveGoalDetails($team, $value, $editing, $players) {
+	global $EventDB;
+	$history = &$EventDB['GoalHistory'];
+	if ($editing) {
+		$index = array_search($value['ID'] ?? null, array_column($history, 'ID'), true);
+		if ($index === false || $history[$index]['Team'] !== $team) return 'Гол не найден. Проверьте историю.';
+	}
+	$assists = $value['Assists'] ?? [];
+	if (!is_array($assists) || count($assists) > 2) return 'Укажите не более двух ассистентов.';
+	$used = [$value['Num']];
+	foreach ($assists as $num) {
+		if (!is_int($num) || $num < 1 || $num >= 999 || !in_array($num, array_column($players, 'Key'))) {
+			return 'Выберите ассистентов из состава команды.';
+		}
+		if (in_array($num, $used, true)) return 'Автор гола и ассистенты должны быть разными игроками.';
+		$used[] = $num;
+	}
+	$details = ['Num' => $value['Num'], 'Assists' => array_values($assists)];
+	// Старые панели отправляют при ручном добавлении только номер игрока.
+	if ($editing || isset($value['GameMin']) || isset($value['GameSec']) || isset($value['Score'])) {
+		$min = $value['GameMin'] ?? null;
+		$sec = $value['GameSec'] ?? null;
+		if (!is_int($min) || $min < 0 || $min > 99 || !is_int($sec) || $sec < 0 || $sec > 59) {
+			return 'Укажите игровое время в формате ММ:СС.';
+		}
+		foreach (['Left', 'Right'] as $side) {
+			$count = $value['Score'][$side] ?? null;
+			if (!is_int($count) || $count < 0 || $count > 99) return 'Укажите счёт обеих команд от 0 до 99.';
+			$details['Score'][$side] = $count;
+		}
+		$details['GameMin'] = $min;
+		$details['GameSec'] = $sec;
+	}
+	if ($editing) {
+		$history[$index] = array_replace($history[$index], $details);
+	} else {
+		$history[] = array_replace(NewGoalEntry($team), $details);
+	}
+	UpdateHistoryVariables('GoalHistory', 'GOAL');
+	return null;
+}
+
+function EditPlayerHistory($history, $action, $team, $value, $eventUID) {
+	global $EventDB;
+	if (empty($EventDB['UID']) || $eventUID !== $EventDB['UID']) return 'Проверьте выбранный матч.';
+	if ($history === 'GoalHistory' && !empty($EventDB['GameOverTemp']) && !empty($EventDB['GameOver'])) {
+		return 'Матч завершён. Историю голов нельзя изменить.';
+	}
+	if ($action === 'Delete'.$history) {
+		$index = array_search($value, array_column($EventDB[$history], 'ID'), true);
+		if ($index === false) return 'Запись уже удалена или не найдена.';
+		array_splice($EventDB[$history], $index, 1);
+		UpdateHistoryVariables($history, $history === 'GoalHistory' ? 'GOAL' : 'PPL');
+		return null;
+	}
+	$num = $value['Num'] ?? null;
+	if (!in_array($team, ['Left', 'Right'], true) || !is_int($num) || $num < 1) {
+		return 'Выберите команду и игрока.';
+	}
+	$players = $EventDB['Player'.$team]['Players'] ?? [];
+	if ($num >= 999 || !in_array($num, array_column($players, 'Key'))) {
+		return 'Игрока нет в составе команды.';
+	}
+	if ($history === 'GoalHistory') {
+		return SaveGoalDetails($team, $value, $action === 'EditGoalHistory', $players);
+	}
+	$min = $value['Min'] ?? null;
+	$sec = $value['Sec'] ?? null;
+	if (!is_int($min) || !is_int($sec) || $min < 0 || $min > 99 || $sec < 0 || $sec > 59 || !$min && !$sec) {
+		return 'Укажите длительность штрафа от 00:01 до 99:59.';
+	}
+	RecordPowerPlay($team, $value);
+	return null;
+}
+
 function EditCurrentEvent($Action = 'None', $Input = []) {
 	global $ini;
 	global $EventDB;
 	global $TriggerDB;
 	if ($Action == 'PowerPlay') {
+		// Неполный пакет не должен снимать удаления или повторно добавлять их.
+		foreach (['Left', 'Right'] as $team) {
+			foreach (['Line1', 'Line2'] as $line) {
+				$row = $Input['Count'][$team][$line] ?? null;
+				foreach (['Num', 'Min', 'Sec'] as $key) {
+					$value = $row[$key] ?? null;
+					if (!(is_int($value) && $value >= 0) && !(is_string($value) && ctype_digit($value))) return;
+				}
+			}
+		}
+		$previous = $EventDB['PowerPlay'];
 		$UpdatePowerPlay = 0;
 		foreach(['Left','Right'] as $Position) {
 			foreach(['Line1','Line2'] as $DeleteLine) {
@@ -1218,9 +1388,6 @@ function EditCurrentEvent($Action = 'None', $Input = []) {
 						'Min' => $InputMin,
 						'Sec' => $InputSec
 					];
-					if ($UpdateBit == 1) {
-						SchedulerEvent($Action);
-					}
 					$UpdatePowerPlay++;
 				}
 				if ($UpdateBit === 2) {
@@ -1230,7 +1397,6 @@ function EditCurrentEvent($Action = 'None', $Input = []) {
 						'Min' => 0,
 						'Sec' => 0
 					];
-					SchedulerEvent($Action);
 					$UpdatePowerPlay++;
 				}
 			}
@@ -1324,6 +1490,7 @@ function EditCurrentEvent($Action = 'None', $Input = []) {
 					echo "[Update PowerPlay OneLine ] => min:" . $Min . " Sec:"  . $Sec . " Pos:" . $Pos . "\n";
 				}
 			}
+			UpdatePowerPlayHistory($previous);
 			return 1;
 		}
 	}
@@ -1496,6 +1663,7 @@ function SchedulerEvent($Action = 'None') {
 	global $EventDB;
 	global $TriggerDB;
 	$EventsType = ['min','sec','period','status','type','AlarmMain','AlarmTeam','AlarmRef','AlarmShort'];
+	$powerPlayEvent = in_array($Action, ['PowerPlayAdd', 'PowerPlayEnd'], true) ? $Action : null;
 
 	foreach($TriggerDB as $value) {
 		if (!is_array($value)) {
@@ -1507,8 +1675,10 @@ function SchedulerEvent($Action = 'None') {
 		}
 
 		$conditionsDB = isset($value['Events']) && is_array($value['Events']) ? $value['Events'] : $value;
-		$matched = 0;
-		$conditions = 0;
+		if (($conditionsDB['PowerPlay'] ?? null) !== $powerPlayEvent) {
+			continue;
+		}
+		$matched = $conditions = $powerPlayEvent ? 1 : 0;
 		foreach($EventsType as $check) {
 			if (!array_key_exists($check, $conditionsDB)) {
 				continue;
@@ -1530,6 +1700,9 @@ function SchedulerEvent($Action = 'None') {
 			}
 			elseif ($check === 'type') {
 				$current = $EventDB['Timer']['Type'];
+			}
+			elseif ($powerPlayEvent) {
+				$current = $EventDB[$check];
 			}
 			if ((int)$conditionsDB[$check] === (int)$current) {
 				$matched++;
@@ -1569,6 +1742,7 @@ function FuncWorks($data, $connection) {
 		$dataJson = json_decode($data, true);
 		// Данные в JSON формате
 		if (json_last_error() === JSON_ERROR_NONE && $dataJson['Action'] != "") {
+			$requestedTeam = $dataJson['TeamPosition'] ?? null;
 			if (empty($dataJson['TeamPosition'])) {$dataJson['TeamPosition'] = 'Left';}
 			elseif ($dataJson['TeamPosition'] != 'Left' && $dataJson['TeamPosition'] != 'Right') {$dataJson['TeamPosition'] = 'Left';}
 
@@ -1607,7 +1781,24 @@ function FuncWorks($data, $connection) {
 						'Event' => $EventDB
 					];
 					break;
-				// Обновление счета
+				case $action === 'EditGoalHistory':
+				case $action === 'AddGoalHistory':
+				case $action === 'DeleteGoalHistory':
+				case $action === 'AddPowerPlayHistory':
+				case $action === 'DeletePowerPlayHistory':
+					$isGoal = in_array($action, ['AddGoalHistory', 'EditGoalHistory', 'DeleteGoalHistory'], true);
+					$history = $isGoal ? 'GoalHistory' : 'PowerPlayHistory';
+					$error = EditPlayerHistory($history, $action, $requestedTeam, $dataJson['Value'] ?? null, $dataJson['EventUID'] ?? null);
+					if ($error !== null) {
+						$connection->send(json_encode(['dAction' => $isGoal ? 'GoalError' : 'PowerPlayError', 'Message' => $error]));
+						return;
+					}
+					$ReturnJsonToWeb = [
+						'dAction' => $history.'Changed',
+						'UID' => $EventDB['UID'],
+						$history => $isGoal ? $EventDB[$history] : array_slice($EventDB[$history], -10)
+					];
+					break;
 				case $action === "UpdateScore":
 					// В ручном режиме не запускаем и связанные с пакетом триггеры.
 					if (($EventDB['ScoreMode'] ?? 'auto') === 'manual') {
@@ -1625,7 +1816,7 @@ function FuncWorks($data, $connection) {
 					EditCurrentEvent('AlarmTeam',  ['Count' => $dataJson['AlarmTeam']]);
 					EditCurrentEvent('AlarmRef',   ['Count' => $dataJson['AlarmRef']]);
 					EditCurrentEvent('AlarmShort', ['Count' => $dataJson['AlarmShort']]);
-					EditCurrentEvent('PowerPlay',  ['Count' => $dataJson['PowerPlay']]);
+					EditCurrentEvent('PowerPlay',  ['Count' => $dataJson['PowerPlay'] ?? null]);
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => "UpdateScore",
@@ -1750,6 +1941,8 @@ function FuncWorks($data, $connection) {
 					$EventDB = null;
 					unset($EventDB);
 					ReadDBEvent();
+					UpdatePPL();
+					UpdateHistoryVariables('GoalHistory', 'GOAL');
 					
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
@@ -1963,6 +2156,12 @@ function FuncWorks($data, $connection) {
 						"PlayersRight" => $EventDB['PlayerRight']
 					];
 					break;
+				case $action === "UpdateGoalHistory":
+					UpdateHistoryVariables('GoalHistory', 'GOAL');
+					return;
+				case $action === "UpdatePPL":
+					UpdatePPL();
+					return;
 				// Обновить список игроков левой команды на StreamDeck
 				case $action === "UpdateFPL":
 					$tempArrayPlayers = [];
@@ -2074,10 +2273,26 @@ function FuncWorks($data, $connection) {
 					//$EventDB['GameOverTemp'] = 1;
 					break;
 				//#########################################################################
-				// Показать карточку игрока забившего гол
-				case $action === "ShowBoardTeamPlayerPlayerGoal":
-				// Показать карточку оштрафованного игрока
+				case $action === "ShowGoalHistory":
+				case $action === "ShowPowerPlayHistory":
+					$isGoal = $action === 'ShowGoalHistory';
+					$history = $isGoal ? 'GoalHistory' : 'PowerPlayHistory';
+					if (isset($dataJson['EventUID']) && $dataJson['EventUID'] !== $EventDB['UID']) return;
+					$id = $dataJson['Value'] ?? $dataJson['ID'] ?? null;
+					if (!is_int($id) && !(is_string($id) && ctype_digit($id))) return;
+					$index = array_search((int)$id, array_column($EventDB[$history], 'ID'), true);
+					if ($index === false) return;
+					$entry = $EventDB[$history][$index];
+					if ($isGoal && empty($entry['Num'])) return;
+					$teamPosition = $entry['Team'];
+					$dataJson['Value'] = $entry['Num'];
+					if (!$isGoal) $penalty = $entry;
+					$action = $isGoal ? 'ShowBoardPlayerGoal' : 'ShowBoardTeamPlayerEjection';
+					// Используем ту же карточку, что и при показе из панели.
 				case $action === "ShowBoardTeamPlayerEjection":
+				// Показать карточку игрока забившего гол
+				case $action === "ShowBoardPlayerGoal":
+				case $action === "ShowBoardTeamPlayerPlayerGoal":
 				// Показать карточку игрока
 				case $action === "ShowBoardTeamPlayer":
 					echo "Action Value: " . $dataJson['Value'] .  ";\n";
@@ -2090,6 +2305,9 @@ function FuncWorks($data, $connection) {
 						}
 						if (is_array($tempTeamPlayerDB)) {
 							$tempTeamPlayerDB["TeamLogo"] = $EventDB['Player'.$teamPosition]['Logo'];
+							if (isset($penalty)) {
+								$tempTeamPlayerDB['PenaltyTime'] = sprintf('%02d:%02d', $penalty['Min'], $penalty['Sec']);
+							}
 							
 							$ReturnJsonToWeb = [
 								"timestamp" => time(),
@@ -2103,10 +2321,20 @@ function FuncWorks($data, $connection) {
 						$tempTeamPlayerDB = null;
 					}
 					break;
-				// Гол
-				case $action === "ShowBoardGoal":			
-				// Гол
+				case $action === "ShowBoardGoal":
 				case $action === "ShowBoardGoal2":
+					if (isset($dataJson['EventUID']) && $dataJson['EventUID'] !== $EventDB['UID']) return;
+					if (empty($EventDB['UID']) || !in_array($requestedTeam, ['Left', 'Right'], true)) return;
+					if (empty($EventDB['GameOverTemp']) || empty($EventDB['GameOver'])) {
+						$EventDB['GoalHistory'][] = NewGoalEntry($teamPosition);
+					}
+					$ReturnJsonToWeb = [
+						'timestamp' => time(), 'dAction' => $action, 'Board' => $board,
+						'TeamPosition' => $teamPosition, 'Team' => $EventDB['Player'.$teamPosition],
+						'Logo' => $EventDB['Player'.$teamPosition]['Logo'] ?? '',
+						'UID' => $EventDB['UID'], 'GoalHistory' => $EventDB['GoalHistory']
+					];
+					break;
 				// Раздевалка команды
 				case $action === "ShowBoardTeamRoom":
 				// Команда без вратаря 6 человек на поле
@@ -2282,11 +2510,20 @@ function FuncWorks($data, $connection) {
 		}
 		
 		if (is_array($ReturnJsonToWeb) && array_key_exists('dAction', $ReturnJsonToWeb)) {
-			foreach($users as $connection) {
-				$connection['connect']->send(json_encode($ReturnJsonToWeb));
+			foreach($users as $recipient) {
+				$recipient['connect']->send(json_encode($ReturnJsonToWeb));
 			}
 		}
-		WriteDBEvent();
+		$saved = WriteDBEvent();
+		if (isset($action) && in_array($action, ['AddGoalHistory', 'EditGoalHistory'], true)) {
+			$connection->send(json_encode($saved === false
+				? ['dAction' => 'GoalError', 'Message' => 'Не удалось записать изменения в файл матча.']
+				: ['dAction' => 'GoalSaved', 'UID' => $EventDB['UID']]));
+		}
+		// Сначала отправляем анимацию в эфир, затем обновляем Companion.
+		if (isset($action) && in_array($action, ['ShowBoardGoal', 'ShowBoardGoal2'], true)) {
+			UpdateHistoryVariables('GoalHistory', 'GOAL');
+		}
 		empty($ReturnJsonToWeb);
 	}
 	return 1;
@@ -2338,8 +2575,18 @@ $ws_worker->onMessage = function($connection, $data) use (&$EventDB, &$ini, &$us
 	}
 };
 
-$ws_worker->onWorkerStart = function() {
+$ws_worker->onWorkerStart = function() use (&$users) {
 	ReadDBEvent();
+	UpdatePPL();
+	UpdateHistoryVariables('GoalHistory', 'GOAL');
+
+	// Поддерживаем соединения при простое. Браузер автоматически отвечает Pong.
+	Timer::add(20, function() use (&$users) {
+		foreach ($users as $user) {
+			// Пустой WebSocket Ping без дополнительного обрамления Workerman.
+			$user['connect']->send("\x89\x00", true);
+		}
+	});
 };
 
 $ws_worker->onClose = function($connection) use(&$users, &$ini) {

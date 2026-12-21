@@ -21,6 +21,10 @@
 	<link type="text/css" charset="utf-8" rel="stylesheet" href="/fontawesome/css/all.min.css" />
 	<link type="text/css" charset="utf-8" rel="stylesheet" href="/css/bootstrap.min.css" />
 	<link type="text/css" charset="utf-8" rel="stylesheet" href="/css/mainAdmin.css" />
+	<style>
+		#historyDialog { width: min(96vw, 64rem); max-height: 90vh; overscroll-behavior: contain; }
+		#historyDialog::backdrop { background: rgba(0, 0, 0, .5); }
+	</style>
     <script type="text/javascript" charset="utf-8" src="/js/bootstrap.bundle.min.js"></script>
 	<script type="text/javascript" charset="utf-8" src="/js/vue.global.prod.js"></script>
     <script type="text/javascript" charset="utf-8" src="/js/mainConfig.js"></script>
@@ -72,7 +76,7 @@
 					<div class="small mt-1" role="status">
 						<span v-if="!connected" class="text-danger">Нет связи с сервером. Подключение…</span>
 						<span v-else-if="!EventUID">Выберите матч на вкладке «Общее»</span>
-						<span v-else-if="ScoreMode === 'manual'">Счёт и период меняются вручную. Время и удаления зафиксированы.</span>
+						<span v-else-if="ScoreMode === 'manual'">Счёт и период меняются вручную. Игровое время и штрафы на табло зафиксированы.</span>
 						<span v-else-if="ScoreMode === 'auto'">Счёт, период, время и удаления поступают через UpdateScore.</span>
 						<span v-else class="text-danger">Сервер не поддерживает переключение режима.</span>
 					</div>
@@ -141,6 +145,120 @@
 						<button :disabled="ScoreMode !== 'manual'" @click="SendData('PeriodMinus')" class="btn btn-lg btn-warning" type="button">-1</button>
 					</div>
 				</div>
+				<div v-if="EventUID" class="text-center mb-3">
+					<button type="button" class="btn btn-lg btn-primary" aria-haspopup="dialog"
+						aria-controls="historyDialog" @click="openHistory(false)">Удаления</button>
+					<button type="button" class="btn btn-lg btn-primary ms-2" aria-haspopup="dialog"
+						aria-controls="historyDialog" @click="openHistory(true)">Голы
+						<span v-if="pendingGoals" class="badge bg-warning text-dark" title="Черновики">{{ pendingGoals }}</span>
+					</button>
+				</div>
+				<dialog v-if="EventUID" :key="EventUID" id="historyDialog" ref="historyDialog"
+					:style="showingGoals ? {width: 'min(96vw, 78rem)'} : {}" class="border-0 rounded shadow p-0" aria-labelledby="historyDialogTitle">
+					<div class="d-flex align-items-center justify-content-between border-bottom p-3">
+						<h2 id="historyDialogTitle" class="h4 mb-0">{{ showingGoals ? 'Голы' : 'Удаления' }}</h2>
+						<button type="button" class="btn-close" aria-label="Закрыть" @click="$refs.historyDialog.close()"></button>
+					</div>
+					<div class="p-3">
+						<template v-if="showingGoals">
+							<p class="small text-muted">Кнопки «Гол» и «Гол отдельный» создают черновик. Заполните его после решения судей. Сохранение не меняет табло и не выводит титр.</p>
+							<form v-if="goalForm" ref="goalEditor" @submit.prevent="saveGoal">
+								<fieldset :disabled="goalSaving">
+									<legend class="h5">{{ goalTeam.name }} · {{ goalForm.ID ? 'Гол №' + goalForm.ID : 'Новый гол' }}</legend>
+									<div class="row g-2">
+										<label v-for="i in [1, 2, 0]" :key="i" class="col-md-4">
+											{{ i === 0 ? 'Игрок, забивший гол' : 'Ассистент ' + i }}
+											<select v-model="goalForm.players[i]" class="form-select" :required="i === 0">
+												<option value="">{{ i ? 'Без ассистента' : 'Выберите игрока' }}</option>
+												<option v-for="p in goalTeam.players" :key="p.Key" :value="Number(p.Key)"
+													:disabled="goalForm.players.some((n, j) => i !== j && n === Number(p.Key))">
+													№ {{ p.Key }} · {{ p.ShortName || p.FullName }}
+												</option>
+											</select>
+										</label>
+									</div>
+									<div class="d-flex flex-wrap gap-2 align-items-end mt-2">
+										<label>Игровое время
+											<input v-model.trim="goalForm.time" required class="form-control font-monospace" placeholder="ММ:СС"
+												style="width:8rem" maxlength="5" pattern="[0-9]{1,2}:[0-5][0-9]" title="Минуты и секунды, например 17:40">
+										</label>
+										<label v-for="team in historyTeams" :key="team.side">Счёт · {{ team.name }}
+											<input type="number" v-model.number="goalForm.Score[team.side]" min="0" max="99" required class="form-control" style="width:6rem">
+										</label>
+										<button type="button" class="btn btn-outline-primary" :disabled="!(Score.Left >= 0 && Score.Right >= 0)"
+											@click="goalForm.Score = {Left: Number(Score.Left), Right: Number(Score.Right)}">Счёт с табло</button>
+										<button class="btn btn-primary ms-auto" :disabled="!connected">Сохранить</button>
+										<button type="button" class="btn btn-outline-secondary" @click="goalForm = null; goalError = ''">Отмена</button>
+									</div>
+								</fieldset>
+							</form>
+							<div v-else class="d-flex gap-2 flex-wrap">
+								<button v-for="team in historyTeams" :key="team.side" type="button" class="btn btn-outline-primary"
+									@click="editGoal(team.side)">Добавить вручную · {{ team.name }}</button>
+							</div>
+						</template>
+						<div v-else class="row g-3">
+							<p class="small text-muted mb-0">Добавление в историю без показа титра и изменения табло</p>
+							<div v-for="team in historyTeams" :key="team.side" class="col-xl-6">
+								<h3 class="h5">{{ team.name }}</h3>
+								<form class="d-flex gap-2 align-items-end mt-2"
+									@submit.prevent="addPenalty(team.side)">
+									<label class="flex-grow-1" style="min-width:0">Игрок
+										<select v-model="penaltyForm[team.side].num" class="form-select" required>
+											<option value="" disabled>Выберите игрока</option>
+											<option v-for="p in team.players" :key="p.Key" :value="Number(p.Key)">
+												№ {{ p.Key }} · {{ p.ShortName || p.FullName }}
+											</option>
+										</select>
+									</label>
+									<label>Штраф
+										<input v-model.trim="penaltyForm[team.side].time" class="form-control font-monospace" style="width:6rem"
+											required pattern="[0-9]{1,2}:[0-5][0-9]" maxlength="5" placeholder="02:00" title="Минуты и секунды, например 02:00">
+									</label>
+									<button class="btn btn-primary text-nowrap" :disabled="!connected || !penaltyForm[team.side].num">Добавить</button>
+								</form>
+							</div>
+						</div>
+						<div v-if="historyError" class="alert alert-danger mt-3 mb-0" role="alert">{{ historyError }}</div>
+						<hr>
+						<div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+							<h3 class="h5 mb-0">{{ showingGoals ? 'История голов' : 'История удалений' }}</h3>
+							<button v-if="showingGoals && GoalHistory.length > 10" type="button" class="btn btn-link" @click="allGoals = !allGoals">
+								{{ allGoals ? 'Последние 10' : 'Все голы (' + GoalHistory.length + ')' }}
+							</button>
+							<button type="button" class="btn btn-success" :disabled="!connected" @click="SendData(showingGoals ? 'HidePlayerGoal' : 'HidePlayerEjection')">Снять титр</button>
+						</div>
+						<div v-if="!recentEntries.length" class="text-muted mt-2">В этом матче {{ showingGoals ? 'голов' : 'удалений' }} пока нет.</div>
+						<div v-else class="table-responsive">
+							<table class="table table-hover align-middle mb-0">
+								<thead><tr><th aria-label="Удаление записи"></th><th>Команда</th><th>Игрок</th><th v-if="showingGoals">Ассистенты</th><th>Период</th><th>Игровое время</th><th>{{ showingGoals ? 'Счёт' : 'Штраф' }}</th><th></th></tr></thead>
+								<tbody>
+									<tr v-for="item in recentEntries" :key="item.ID">
+										<td>
+											<button type="button" class="btn btn-outline-secondary btn-sm" :disabled="!connected"
+												@click="deleteEntry(item)">Удалить</button>
+										</td>
+										<td>{{ item.teamName }}</td>
+										<td v-if="showingGoals && !item.Num"><span class="badge bg-warning text-dark">Черновик</span></td>
+										<td v-else><strong>№ {{ item.Num }}</strong> {{ item.player?.ShortName || item.player?.FullName || 'Нет в составе' }}</td>
+										<td v-if="showingGoals"><div v-for="name in item.assists" :key="name">{{ name }}</div>{{ item.assists.length ? '' : '—' }}</td>
+										<td>{{ item.Period > 0 ? item.Period : '—' }}</td>
+										<td class="font-monospace">{{ formatTime(item.GameMin, item.GameSec) }}</td>
+										<td v-if="showingGoals" class="font-monospace">{{ item.Score ? item.Score.Left + ':' + item.Score.Right : '—' }}</td>
+										<td v-else class="font-monospace">{{ formatTime(item.Min, item.Sec) }}</td>
+										<td class="text-end text-nowrap">
+											<button v-if="showingGoals" type="button" class="btn btn-outline-primary btn-sm me-1" :disabled="!!goalForm"
+												@click="editGoal(item.Team, item)">{{ item.Num ? 'Изменить' : 'Заполнить' }}</button>
+											<button type="button" class="btn btn-danger btn-sm me-1" disabled>Верхний</button>
+											<button type="button" class="btn btn-danger btn-sm" :disabled="!connected || !item.player"
+												@click="SendData(showingGoals ? 'ShowGoalHistory' : 'ShowPowerPlayHistory', item.Team, item.ID)">Нижний</button>
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</div>
+				</dialog>
 				<div class="row row-cols-3">
 					<div class="col-4 text-center pb-3">
 						Начало периода<br>
@@ -457,7 +575,7 @@
 									<button @click="SendData('ShowBoardPlayerGoal','Left', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
 									<button @click="SendData('HidePlayerGoal')" class="btn btn-lg btn-success" type="button">---</button><br>
 									Удаление<br>
-									<button @click="SendData('ShowBoardPlayerEjection','Left', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
+									<button @click="SendData('ShowBoardTeamPlayerEjection','Left', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
 									<button @click="SendData('HidePlayerEjection')" class="btn btn-lg btn-success" type="button">---</button>
 								</div>
 							</div>
@@ -476,7 +594,7 @@
 									<button @click="SendData('ShowBoardPlayerGoal','Right', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
 									<button @click="SendData('HidePlayerGoal')" class="btn btn-lg btn-success" type="button">---</button><br>
 									Удаление<br>
-									<button @click="SendData('ShowBoardPlayerEjection','Right', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
+									<button @click="SendData('ShowBoardTeamPlayerEjection','Right', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
 									<button @click="SendData('HidePlayerEjection')" class="btn btn-lg btn-success" type="button">---</button>
 								</div>
 							</div>

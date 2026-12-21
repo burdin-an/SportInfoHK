@@ -1,5 +1,9 @@
 const alarm = ['Выключена', 'Включена'];
 const fields = [
+	{key: 'PowerPlay', label: 'Удаления', options: {
+		PowerPlayAdd: 'Добавлен удалённый игрок',
+		PowerPlayEnd: 'Снято последнее удаление обеих команд'
+	}},
 	{key: 'period', label: 'Период', max: 99},
 	{key: 'min', label: 'Минуты', max: 99},
 	{key: 'sec', label: 'Секунды', max: 59},

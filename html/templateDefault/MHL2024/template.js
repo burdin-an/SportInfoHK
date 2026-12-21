@@ -131,7 +131,7 @@ const FS_BoardPlayerEjection = (data) => `
     <div class="cl_boardPlayerEjection">
         <div class="cl_PlayerEjectionLayer2_0">
             <div class="cl_PlayerEjectionLayer2_0_1">
-                <div class="cl_PlayerEjectionLayer2_0_1_1">PENALTY</div>
+                <div class="cl_PlayerEjectionLayer2_0_1_1">PENALTY ${data.PenaltyTime || ''}</div>
                 <div class="cl_PlayerEjectionLayer2_0_1_2"></div>
             </div>
         </div>
@@ -142,6 +142,7 @@ const FS_BoardPlayerEjection = (data) => `
         </div>
         <div class="cl_PlayerEjectionLayer3_Place"></div>
         <div class="cl_PlayerEjectionLayer3_Logo"><div id="TeamLogo"></div></div>
+        ${data.PenaltyTime && data.Photo ? '<div id="PlayerTeamPhoto"></div>' : ''}
     </div>
 </div>
 `;

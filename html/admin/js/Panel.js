@@ -21,6 +21,16 @@ const AdminApp = {
 			ScoreMode: null,
 			EventUID: null,
 			Score: {},
+			PowerPlayHistory: [],
+			GoalHistory: [],
+			showingGoals: false,
+			goalForm: null,
+			goalSaving: false,
+			gameTime: '',
+			allGoals: false,
+			goalError: '',
+			penaltyForm: {Left: {num: '', time: '02:00'}, Right: {num: '', time: '02:00'}},
+			penaltyError: '',
 			TypeSelected: 0,
 			TypeList: TypeList,
 			PlayerLeft: [],
@@ -32,11 +42,101 @@ const AdminApp = {
 		}
 	},
 	computed: {
+		historyTeams() {
+			return ['Left', 'Right'].map(side => {
+				const team = this['Player' + side];
+				const players = Object.values(team.Players || {}).filter(p => p?.Key > 0 && p.Key < 999);
+				return {side, name: team.ShortName || team.FullName || (side === 'Left' ? 'Хозяева' : 'Гости'),
+					players: players.sort((a, b) => a.Key - b.Key)};
+			});
+		},
+		goalTeam() {
+			return this.historyTeams.find(team => team.side === this.goalForm?.Team);
+		},
+		pendingGoals() {
+			return this.GoalHistory.filter(item => !item.Num).length;
+		},
+		historyError() {
+			return this.showingGoals ? this.goalError : this.penaltyError;
+		},
+		recentEntries() {
+			const goals = this.allGoals ? this.GoalHistory : this.GoalHistory.slice(0, 10);
+			const history = this.showingGoals ? goals : this.PowerPlayHistory;
+			return history.map(item => {
+				const team = this.historyTeams.find(t => t.side === item.Team);
+				const player = team?.players.find(p => Number(p.Key) === Number(item.Num));
+				const assists = (item.Assists || []).map(num => {
+					const p = team?.players.find(p => Number(p.Key) === num);
+					return '№ ' + num + ' ' + (p?.ShortName || p?.FullName || '');
+				});
+				return {...item, teamName: team?.name, player, assists};
+			});
+		},
 		ShootoutColumnCount() {
 			return Math.max(this.ShootoutMode, this.ShootoutRound);
 		}
 	},
     methods: {
+		formatTime(min, sec) {
+			if (!(min >= 0 && sec >= 0)) return '—';
+			return [min, sec].map(n => String(n).padStart(2, '0')).join(':');
+		},
+		openHistory(goals) {
+			this.showingGoals = goals;
+			this.$nextTick(() => this.$refs.historyDialog.showModal());
+		},
+		updateHistories(event) {
+			this.gameTime = this.formatTime(event.Timer?.Min, event.Timer?.Sec);
+			this.GoalHistory = (event.GoalHistory || []).slice().reverse();
+			this.PowerPlayHistory = (event.PowerPlayHistory || []).slice(-10).reverse();
+		},
+		editGoal(side, item = null) {
+			this.goalError = '';
+			const time = item ? this.formatTime(item.GameMin, item.GameSec) : this.gameTime;
+			this.goalForm = {
+				ID: item?.ID, Team: side,
+				players: [item?.Num || '', item?.Assists?.[0] || '', item?.Assists?.[1] || ''],
+				time: time === '—' ? '' : time,
+				Score: {Left: item?.Score?.Left ?? '', Right: item?.Score?.Right ?? ''}
+			};
+			this.$nextTick(() => this.$refs.goalEditor?.scrollIntoView({block: 'nearest'}));
+		},
+		saveGoal() {
+			const form = this.goalForm;
+			if (this.goalSaving || !this.connected) return;
+			const [GameMin, GameSec] = form.time.split(':').map(Number);
+			this.goalError = '';
+			this.goalSaving = true;
+			this.SendData(form.ID ? 'EditGoalHistory' : 'AddGoalHistory', form.Team, {
+				ID: form.ID, Num: form.players[0], Assists: form.players.slice(1).filter(Boolean),
+				GameMin, GameSec, Score: form.Score
+			});
+		},
+		addPenalty(side) {
+			const form = this.penaltyForm[side];
+			const [Min, Sec] = form.time.split(':').map(Number);
+			if (!Min && !Sec) {
+				this.penaltyError = 'Длительность штрафа должна быть больше нуля.';
+				return;
+			}
+			this.penaltyError = '';
+			this.SendData('AddPowerPlayHistory', side, {Num: form.num, Min, Sec});
+			form.num = '';
+		},
+		deleteEntry(item) {
+			if (this.showingGoals) {
+				const time = this.formatTime(item.GameMin, item.GameSec);
+				if (!confirm(`Удалить гол из истории?\n${item.teamName}, ${item.Num ? 'игрок №' + item.Num : 'черновик'}, период ${item.Period}, время ${time}.\nСчёт не изменится.`)) return;
+				this.goalError = '';
+				this.SendData('DeleteGoalHistory', item.Team, item.ID);
+				return;
+			}
+			const duration = this.formatTime(item.Min, item.Sec);
+			const time = this.formatTime(item.GameMin, item.GameSec);
+			if (!confirm(`Удалить из истории штраф №${item.ID}?\n${item.teamName}, игрок №${item.Num}, штраф ${duration}, игровое время ${time}.\nДанные на табло не изменятся.`)) return;
+			this.penaltyError = '';
+			this.SendData('DeletePowerPlayHistory', item.Team, item.ID);
+		},
 		UpdateShootoutState(Shootout) {
 			if (!Shootout || typeof Shootout !== 'object') {
 				this.ShootoutMode = 3;
@@ -58,29 +158,57 @@ const AdminApp = {
 			};
 			ws.onmessage = ({data}) => {
 				const msg = JSON.parse(data);
+				if (msg.dAction === 'GoalError') {
+					this.goalSaving = false;
+					this.goalError = msg.Message;
+				}
+				if (msg.dAction === 'GoalSaved' && msg.UID === this.EventUID) {
+					this.goalSaving = false;
+					this.goalForm = null;
+				}
+				if (msg.dAction === 'PowerPlayError') this.penaltyError = msg.Message;
 				if (msg.dAction === 'ChangeCurrentEvent') {
 					this.ScoreMode = null;
 					this.SendData('GetCurrentEvent');
 				}
 				if (msg.dAction === 'ListCurrentEvent' || msg.dAction === 'ScoreModeChanged') {
 					const event = msg.Event || {};
+					if (this.EventUID !== event.UID || this.ScoreMode !== event.ScoreMode) {
+						this.penaltyError = '';
+						this.goalError = '';
+						if (this.EventUID !== event.UID) {
+							this.goalForm = null;
+							this.allGoals = false;
+						}
+						for (const side of ['Left', 'Right']) this.penaltyForm[side] = {num: '', time: '02:00'};
+					}
 					this.EventUID = event.UID;
 					this.ScoreMode = event.ScoreMode;
 					this.Score = event.Score || {};
 					this.PlayerLeft = event.PlayerLeft || {};
 					this.PlayerRight = event.PlayerRight || {};
-					for (const team of [this.PlayerLeft, this.PlayerRight]) {
-						if (team.Players?.length < 2) team.Players = [];
-					}
+					this.updateHistories(event);
 					this.UpdateShootoutState(event.Shootout);
+				}
+				if (msg.UID === this.EventUID) {
+					if (Array.isArray(msg.GoalHistory)) {
+						this.GoalHistory = msg.GoalHistory.slice().reverse();
+						if (this.goalForm?.ID && !this.GoalHistory.some(item => item.ID === this.goalForm.ID)) {
+							this.goalForm = null;
+							this.goalError = '';
+						}
+					}
+					if (msg.dAction === 'PowerPlayHistoryChanged') this.PowerPlayHistory = msg.PowerPlayHistory.slice(-10).reverse();
 				}
 				if (msg.dAction === 'UpdateScore' && msg.EventDB?.UID === this.EventUID) {
 					this.Score = msg.EventDB.Score;
+					this.updateHistories(msg.EventDB);
 				}
 				if (msg.Shootout) this.UpdateShootoutState(msg.Shootout);
 			};
 			ws.onclose = () => {
 				this.connected = false;
+				this.goalSaving = false;
 				this.ScoreMode = null;
 				this.reconnectTimer = setTimeout(() => this.connectWebSocket(), 1000);
 			};

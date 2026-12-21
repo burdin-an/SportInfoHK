@@ -123,6 +123,7 @@ const loopInterval = setInterval(() => {
 		let TemplateScript = document.createElement('script');
 		TemplateScript.type = 'text/javascript';
 		TemplateScript.src =  BoardTemplatePath + '/' +  BoardTemplate + '/template.js';
+		TemplateScript.onload = () => window.dispatchEvent(new Event('templateLoaded'));
 		// Append link element to HTML head
 		document.getElementsByTagName('HEAD')[0].appendChild(TemplateScript);
 

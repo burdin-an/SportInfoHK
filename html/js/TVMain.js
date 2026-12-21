@@ -153,6 +153,18 @@ let timerCloseBoardCount;
 let timerWelcome;
 
 window.addEventListener("load", (event) => {
+	let pendingEjection = null;
+	let pendingGoal = null;
+	window.addEventListener('templateLoaded', () => {
+		if (pendingGoal && typeof FS_BoardPlayerGoal === 'function') {
+			showBoardPlayerGoal(pendingGoal, 'PlayerGoal');
+		}
+		pendingGoal = null;
+		if (pendingEjection && typeof FS_BoardPlayerEjection === 'function') {
+			showBoardPlayerEjection(pendingEjection, 'PlayerEjection');
+		}
+		pendingEjection = null;
+	}, {once: true});
 
 	function connect() {
 		var ws = new WebSocket(WebSocketURL);
@@ -228,12 +240,16 @@ window.addEventListener("load", (event) => {
 						break;
 					//Очистить экран --------------------------------------------------------------------------------------------------!!!!!!!!!!!!!!!!!!!!
 					case Action === 'Clear':
+						pendingGoal = null;
+						pendingEjection = null;
 						if (boardOpen['Count']) {
 							cleanBoardPersonal();
 						}
 						break;
 					//Скрыть
 					case Action?.startsWith('Hide'):
+						if (Action === 'HidePlayerGoal') pendingGoal = null;
+						if (Action === 'HidePlayerEjection') pendingEjection = null;
 						hideBoard(Action.replace("Hide", ""));
 						break;
 					//Показать: Верхний счёт и время
@@ -282,11 +298,19 @@ window.addEventListener("load", (event) => {
 						break;
 					//Показать: Хоккеист, забивший гол
 					case Action === 'ShowBoardPlayerGoal':
-						showBoardPlayerGoal(JsonData, 'PlayerGoal');
+						if (typeof FS_BoardPlayerGoal === 'function') {
+							showBoardPlayerGoal(JsonData, 'PlayerGoal');
+						} else {
+							pendingGoal = JsonData;
+						}
 						break;
 					//Показать карточку оштрафованного игрока
-					case Action === 'ShowBoardPlayerEjection':
-						showBoardPlayerEjection(JsonData, 'PlayerEjection');
+					case Action === 'ShowBoardTeamPlayerEjection':
+						if (typeof FS_BoardPlayerEjection === 'function') {
+							showBoardPlayerEjection(JsonData, 'PlayerEjection');
+						} else {
+							pendingEjection = JsonData;
+						}
 						break;
 					//Гол
 					case Action === 'ShowBoardGoal':
@@ -1082,8 +1106,8 @@ window.addEventListener("load", (event) => {
 			'RoleEN': RolePlayer_en[JsonData.Value.Role],
 			'Position': JsonData.Value.Position
 		}));
-		$("#PlayerTeamPhoto").css('background-image',"url('PhotoPlayersLocal/" + JsonData.Value.Photo + ".png')");
-		$("#TeamLogo").css('background-image',"url('LogoTeamLocal/" + JsonData.Value.TeamLogo + ".png')");
+		$('#root_boardPlayerGoal #PlayerTeamPhoto').css('background-image',"url('PhotoPlayersLocal/" + JsonData.Value.Photo + ".png')");
+		$('#root_boardPlayerGoal #TeamLogo').css('background-image',"url('LogoTeamLocal/" + JsonData.Value.TeamLogo + ".png')");
 		showBoardAnimation(Action);
 	}
 	function showBoardPlayerEjection(JsonData,Action) {
@@ -1092,6 +1116,8 @@ window.addEventListener("load", (event) => {
 		if (debuging != false) {console.log('Action: ' + Action);};
 
 		$('#root_board' + Action).html(FS_BoardPlayerEjection({
+			'PenaltyTime': JsonData.Value.PenaltyTime,
+			'Photo': JsonData.Value.Photo,
 			'Number':  JsonData.Value.Key,
 			'ShortName':  JsonData.Value.ShortName,
 			'FullName': JsonData.Value.FullName,
@@ -1099,8 +1125,11 @@ window.addEventListener("load", (event) => {
 			'RoleEN': RolePlayer_en[JsonData.Value.Role],
 			'Position': JsonData.Value.Position
 		}));
-		$("#PlayerTeamPhoto").css('background-image',"url('PhotoPlayersLocal/" + JsonData.Value.Photo + ".png')");
-		$("#TeamLogo").css('background-image',"url('LogoTeamLocal/" + JsonData.Value.TeamLogo + ".png')");
+		const root = $('#root_board' + Action);
+		if (JsonData.Value.Photo) {
+			root.find('[id="PlayerTeamPhoto"]').css('background-image',"url('PhotoPlayersLocal/" + JsonData.Value.Photo + ".png')");
+		}
+		root.find('[id="TeamLogo"]').css('background-image',"url('LogoTeamLocal/" + JsonData.Value.TeamLogo + ".png')");
 		showBoardAnimation(Action);
 	}
 	function showBoardTeamRoom(JsonData,Action) {
