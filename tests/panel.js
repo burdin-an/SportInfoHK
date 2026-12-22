@@ -34,6 +34,20 @@ function client(file) {
 }
 
 const goal = {ID: 4, Team: 'Left', Num: null, Assists: [], GameMin: 5, GameSec: 9};
+test('Буллиты — после ничьей доступна следующая пара, при смене матча серия сбрасывается', () => {
+	const {ui, receive} = client('admin/js/Panel.js');
+	for (const mode of [3, 5]) {
+		const shots = Array(mode).fill(0);
+		receive({dAction: 'ShowBoardShootoutUpdate', UID: 'demo', Shootout: {
+			Mode: mode, Round: mode, NextRound: mode + 1, Left: shots, Right: shots
+		}});
+		assert.equal(ui.ShootoutColumnCount, mode + 1);
+		assert.equal(ui.shootoutShots.Right[0], 0);
+	}
+	receive({dAction: 'ListCurrentEvent', Event: {UID: 'other'}});
+	assert.equal(ui.ShootoutColumnCount, 3);
+	assert.equal(ui.shootoutShots.Left.length, 0);
+});
 for (const assists of [[], [7], [7, 8]]) {
 	test('Комментатор, число ассистентов — ' + assists.length, () => {
 		const {ui, sent, receive} = client('js/GoalAdd.js');

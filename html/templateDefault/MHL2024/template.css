@@ -133,7 +133,7 @@ html,body {
 		width: 100%;
 	}
 }
-@keyframes Welcome_Layer2_Out {
+@keyframes WelcomeAnimLastOut {
 	0% {
 		left: 0%;
 		right: auto;
@@ -145,7 +145,7 @@ html,body {
 		width: 5%;
 	}
 }
-@keyframes WelcomeAnimLastIn {
+@keyframes WelcomePanelIn {
 	0% {
 		float: right;
 		width: 0%;
@@ -160,7 +160,7 @@ html,body {
 		border-radius: 20px;
 	}
 }
-@keyframes WelcomeAnimLastOut {
+@keyframes WelcomePanelOut {
 	0% {
 		float: left;
 		border-radius: 20px;
@@ -175,7 +175,7 @@ html,body {
 		border-radius: 0px;
 	}
 }
-@keyframes Welcome_Layer3_Frozen_In {
+@keyframes WelcomeAnimLastIn {
 	0% {
 		opacity: 0;
 	}
@@ -212,7 +212,7 @@ html,body {
 }
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardWelcomeWrap.cl_boardIn .cl_boardWelcome {
-	animation: WelcomeAnimLastIn 400ms linear 0ms normal backwards;
+	animation: WelcomePanelIn 400ms linear 0ms normal backwards;
 }
 .cl_boardWelcomeWrap.cl_boardIn .cl_WelcomeLayer2  {
 	animation: Welcome_Layer2_In 400ms linear 0ms normal backwards;
@@ -226,14 +226,14 @@ html,body {
 .cl_boardWelcomeWrap.cl_boardIn .cl_WelcomeLayer3_Weather, 
 .cl_boardWelcomeWrap.cl_boardIn .cl_WelcomeLayer3_LocalTime, 
 .cl_boardWelcomeWrap.cl_boardIn .cl_WelcomeLayer3_Temperature {
-	animation: Welcome_Layer3_Frozen_In 300ms linear 300ms normal backwards;
+	animation: WelcomeAnimLastIn 300ms linear 300ms normal backwards;
 }
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
 .cl_boardWelcomeWrap.cl_boardOut .cl_boardWelcome {
-	animation: WelcomeAnimLastOut 400ms linear 400ms normal forwards;
+	animation: WelcomePanelOut 400ms linear 400ms normal forwards;
 }
 .cl_boardWelcomeWrap.cl_boardOut .cl_WelcomeLayer2  {
-	animation: Welcome_Layer2_Out 400ms linear 500ms normal forwards;
+	animation: WelcomeAnimLastOut 400ms linear 500ms normal forwards;
 }
 .cl_boardWelcomeWrap.cl_boardOut .cl_WelcomeLayer3_Date, 
 .cl_boardWelcomeWrap.cl_boardOut .cl_WelcomeLayer3_ArenaName, 
@@ -631,7 +631,7 @@ html,body {
 		right: -90px;
 	}
 }
-@keyframes JudgesBoss_Layer3_Title_In {
+@keyframes JudgesAnimLastIn {
 	0% {
 		opacity: 0;
 		left:20px;
@@ -651,7 +651,7 @@ html,body {
 		left:-20px;
 	}
 }
-@keyframes JudgesAnimLastIn {
+@keyframes JudgesPanelIn {
 	0%   {opacity: 0;}
 	80%  {opacity: 1;}
 	100% {opacity: 1;}
@@ -701,7 +701,7 @@ html,body {
 	animation: JudgesBoss_Layer2_1_In 400ms linear 0ms normal backwards;
 }
 .cl_boardJudges.cl_boardIn .JudgesBoss_Layer3_First, .cl_boardJudges.cl_boardIn .JudgesBoss_Layer3_Second, .cl_boardJudges.cl_boardIn .JudgesBoss_Layer3_Title {
-	animation: JudgesBoss_Layer3_Title_In 400ms linear 300ms normal backwards;
+	animation: JudgesAnimLastIn 400ms linear 300ms normal backwards;
 }
 
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
@@ -852,7 +852,7 @@ html,body {
 		left:-20px;
 	}
 }
-@keyframes CommentatorsAnimLastIn {
+@keyframes CommentatorsPanelIn {
 	0% {
 		float: right;
 		width: 0%;
@@ -882,7 +882,7 @@ html,body {
 		border-radius: 0px;
 	}
 }
-@keyframes Commentators_Layer3_Frozen_In {
+@keyframes CommentatorsAnimLastIn {
 	0% {
 		opacity: 0;
 	}
@@ -900,7 +900,7 @@ html,body {
 }
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_CommentatorsWrap.cl_boardIn .cl_Commentators  {
-	animation: CommentatorsAnimLastIn 500ms linear 0ms normal backwards;
+	animation: CommentatorsPanelIn 500ms linear 0ms normal backwards;
 }
 .cl_CommentatorsWrap.cl_boardIn .cl_Commentators_Layer2  {
 	animation: Commentators_Layer2_In 500ms linear 100ms normal backwards;
@@ -911,7 +911,7 @@ html,body {
 .cl_CommentatorsWrap.cl_boardIn .cl_Commentators_Layer3_Title,
 .cl_CommentatorsWrap.cl_boardIn .cl_Commentators_Layer3_First,
 .cl_CommentatorsWrap.cl_boardIn .cl_Commentators_Layer3_Second {
-	animation: Commentators_Layer3_Frozen_In 500ms linear 300ms normal backwards;
+	animation: CommentatorsAnimLastIn 500ms linear 300ms normal backwards;
 }
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
 .cl_CommentatorsWrap.cl_boardOut .cl_Commentators {
@@ -1049,7 +1049,7 @@ html,body {
 		width: 100%;
 	}
 }
-@keyframes TeamTrainer_Layer2_Out {
+@keyframes TeamTrainerAnimLastOut {
 	0% {
 		left: 0%;
 		right: auto;
@@ -1082,7 +1082,7 @@ html,body {
 	}
 }
 
-@keyframes TeamTrainer_Layer3_1_FullName_In {
+@keyframes TeamTrainerAnimLastIn {
 	0% {
 		right: -20px;
 		opacity: 0;
@@ -1103,7 +1103,7 @@ html,body {
 	}
 }
 
-@keyframes TeamTrainerAnimLastIn {
+@keyframes TeamTrainerPanelIn {
 	0% {
 		float: right;
 		width: 0%;
@@ -1118,7 +1118,7 @@ html,body {
 		border-radius: 20px;
 	}
 }
-@keyframes TeamTrainerAnimLastOut {
+@keyframes TeamTrainerPanelOut {
 	0% {
 		float: left;
 		border-radius: 20px;
@@ -1190,7 +1190,7 @@ html,body {
 }
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardTeamTrainerWrap.cl_boardIn .cl_boardTeamTrainer {
-	animation: TeamTrainerAnimLastIn 400ms linear 0ms normal backwards;
+	animation: TeamTrainerPanelIn 400ms linear 0ms normal backwards;
 }
 .cl_boardTeamTrainerWrap.cl_boardIn .cl_TeamTrainerLayer2_0  {
 	animation: TeamTrainer_Layer2_In 400ms linear 0ms normal backwards;
@@ -1202,7 +1202,7 @@ html,body {
 	animation: TeamTrainer_Layer2_0_1_2_In 200ms linear 400ms normal backwards;
 }
 .cl_boardTeamTrainerWrap.cl_boardIn .cl_TeamTrainerLayer3_1_FullName {
-	animation: TeamTrainer_Layer3_1_FullName_In 400ms linear 400ms normal backwards;
+	animation: TeamTrainerAnimLastIn 400ms linear 400ms normal backwards;
 }
 .cl_boardTeamTrainerWrap.cl_boardIn #TeamLogo {
 	animation: TeamTrainer_LogoTeam_In 200ms linear 300ms normal backwards;
@@ -1212,7 +1212,7 @@ html,body {
 }
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
 .cl_boardTeamTrainerWrap.cl_boardOut .cl_boardTeamTrainer {
-	animation: TeamTrainerAnimLastOut 400ms linear 100ms normal forwards;
+	animation: TeamTrainerPanelOut 400ms linear 100ms normal forwards;
 }
 .cl_boardTeamTrainerWrap.cl_boardOut .cl_TeamTrainerLayer3_1_FullName {
 	animation: TeamTrainer_Layer3_1_FullName_Out 100ms linear 0ms normal forwards;
@@ -1224,7 +1224,7 @@ html,body {
 	animation: TeamTrainer_Layer2_0_1_2_Out 200ms linear 0ms normal forwards;
 }
 .cl_boardTeamTrainerWrap.cl_boardOut .cl_TeamTrainerLayer2_0 {
-	animation: TeamTrainer_Layer2_Out 500ms linear 400ms normal forwards;
+	animation: TeamTrainerAnimLastOut 500ms linear 400ms normal forwards;
 }
 .cl_boardTeamTrainerWrap.cl_boardOut #TeamLogo {
 	animation: TeamTrainer_LogoTeam_Out 100ms linear 0ms normal forwards;
@@ -1363,7 +1363,7 @@ html,body {
 		width: 100%;
 	}
 }
-@keyframes PlayerTeam_Layer2_Out {
+@keyframes PlayerTeamAnimLastOut {
 	0% {
 		left: 0%;
 		right: auto;
@@ -1396,7 +1396,7 @@ html,body {
 	}
 }
 
-@keyframes PlayerTeam_Layer3_1_FullName_In {
+@keyframes PlayerTeamAnimLastIn {
 	0% {
 		right: -20px;
 		opacity: 0;
@@ -1417,7 +1417,7 @@ html,body {
 	}
 }
 
-@keyframes PlayerTeamAnimLastIn {
+@keyframes PlayerTeamPanelIn {
 	0% {
 		float: right;
 		width: 0%;
@@ -1432,7 +1432,7 @@ html,body {
 		border-radius: 20px;
 	}
 }
-@keyframes PlayerTeamAnimLastOut {
+@keyframes PlayerTeamPanelOut {
 	0% {
 		float: left;
 		border-radius: 20px;
@@ -1504,7 +1504,7 @@ html,body {
 }
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardPlayerTeamWrap.cl_boardIn .cl_boardPlayerTeam {
-	animation: PlayerTeamAnimLastIn 400ms linear 0ms normal backwards;
+	animation: PlayerTeamPanelIn 400ms linear 0ms normal backwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardIn .cl_PlayerTeamLayer2_0  {
 	animation: PlayerTeam_Layer2_In 400ms linear 0ms normal backwards;
@@ -1516,7 +1516,7 @@ html,body {
 	animation: PlayerTeam_Layer2_0_1_2_In 200ms linear 400ms normal backwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardIn .cl_PlayerTeamLayer3_1_FullName {
-	animation: PlayerTeam_Layer3_1_FullName_In 400ms linear 400ms normal backwards;
+	animation: PlayerTeamAnimLastIn 400ms linear 400ms normal backwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardIn #TeamLogo {
 	animation: PlayerTeam_LogoTeam_In 200ms linear 300ms normal backwards;
@@ -1526,7 +1526,7 @@ html,body {
 }
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
 .cl_boardPlayerTeamWrap.cl_boardOut .cl_boardPlayerTeam {
-	animation: PlayerTeamAnimLastOut 400ms linear 100ms normal forwards;
+	animation: PlayerTeamPanelOut 400ms linear 100ms normal forwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardOut .cl_PlayerTeamLayer3_1_FullName {
 	animation: PlayerTeam_Layer3_1_FullName_Out 100ms linear 0ms normal forwards;
@@ -1538,7 +1538,7 @@ html,body {
 	animation: PlayerTeam_Layer2_0_1_2_Out 200ms linear 0ms normal forwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardOut .cl_PlayerTeamLayer2_0 {
-	animation: PlayerTeam_Layer2_Out 500ms linear 400ms normal forwards;
+	animation: PlayerTeamAnimLastOut 500ms linear 400ms normal forwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardOut #TeamLogo {
 	animation: PlayerTeam_LogoTeam_Out 100ms linear 0ms normal forwards;
@@ -1676,7 +1676,7 @@ html,body {
 		width: 100%;
 	}
 }
-@keyframes PlayerGoal_Layer2_Out {
+@keyframes PlayerGoalAnimLastOut {
 	0% {
 		left: 0%;
 		right: auto;
@@ -1709,7 +1709,7 @@ html,body {
 	}
 }
 
-@keyframes PlayerGoal_Layer3_1_FullName_In {
+@keyframes PlayerGoalAnimLastIn {
 	0% {
 		right: -20px;
 		opacity: 0;
@@ -1730,7 +1730,7 @@ html,body {
 	}
 }
 
-@keyframes PlayerGoalAnimLastIn {
+@keyframes PlayerGoalPanelIn {
 	0% {
 		float: right;
 		width: 0%;
@@ -1745,7 +1745,7 @@ html,body {
 		border-radius: 20px;
 	}
 }
-@keyframes PlayerGoalAnimLastOut {
+@keyframes PlayerGoalPanelOut {
 	0% {
 		float: left;
 		border-radius: 20px;
@@ -1817,7 +1817,7 @@ html,body {
 }
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardPlayerGoalWrap.cl_boardIn .cl_boardPlayerGoal {
-	animation: PlayerGoalAnimLastIn 400ms linear 0ms normal backwards;
+	animation: PlayerGoalPanelIn 400ms linear 0ms normal backwards;
 }
 .cl_boardPlayerGoalWrap.cl_boardIn .cl_PlayerGoalLayer2_0  {
 	animation: PlayerGoal_Layer2_In 400ms linear 0ms normal backwards;
@@ -1829,7 +1829,7 @@ html,body {
 	animation: PlayerGoal_Layer2_0_1_2_In 200ms linear 400ms normal backwards;
 }
 .cl_boardPlayerGoalWrap.cl_boardIn .cl_PlayerGoalLayer3_1_FullName {
-	animation: PlayerGoal_Layer3_1_FullName_In 400ms linear 400ms normal backwards;
+	animation: PlayerGoalAnimLastIn 400ms linear 400ms normal backwards;
 }
 .cl_boardPlayerGoalWrap.cl_boardIn #TeamLogo {
 	animation: PlayerGoal_LogoTeam_In 200ms linear 300ms normal backwards;
@@ -1839,7 +1839,7 @@ html,body {
 }
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
 .cl_boardPlayerGoalWrap.cl_boardOut .cl_boardPlayerGoal {
-	animation: PlayerGoalAnimLastOut 400ms linear 100ms normal forwards;
+	animation: PlayerGoalPanelOut 400ms linear 100ms normal forwards;
 }
 .cl_boardPlayerGoalWrap.cl_boardOut .cl_PlayerGoalLayer3_1_FullName {
 	animation: PlayerGoal_Layer3_1_FullName_Out 100ms linear 0ms normal forwards;
@@ -1851,7 +1851,7 @@ html,body {
 	animation: PlayerGoal_Layer2_0_1_2_Out 200ms linear 0ms normal forwards;
 }
 .cl_boardPlayerGoalWrap.cl_boardOut .cl_PlayerGoalLayer2_0 {
-	animation: PlayerGoal_Layer2_Out 500ms linear 400ms normal forwards;
+	animation: PlayerGoalAnimLastOut 500ms linear 400ms normal forwards;
 }
 .cl_boardPlayerGoalWrap.cl_boardOut #TeamLogo {
 	animation: PlayerGoal_LogoTeam_Out 100ms linear 0ms normal forwards;
@@ -2001,7 +2001,7 @@ html,body {
 		width: 100%;
 	}
 }
-@keyframes PlayerEjection_Layer2_Out {
+@keyframes PlayerEjectionAnimLastOut {
 	0% {
 		left: 0%;
 		right: auto;
@@ -2034,7 +2034,7 @@ html,body {
 	}
 }
 
-@keyframes PlayerEjection_Layer3_1_FullName_In {
+@keyframes PlayerEjectionAnimLastIn {
 	0% {
 		right: -20px;
 		opacity: 0;
@@ -2055,7 +2055,7 @@ html,body {
 	}
 }
 
-@keyframes PlayerEjectionAnimLastIn {
+@keyframes PlayerEjectionPanelIn {
 	0% {
 		float: right;
 		width: 0%;
@@ -2070,7 +2070,7 @@ html,body {
 		border-radius: 20px;
 	}
 }
-@keyframes PlayerEjectionAnimLastOut {
+@keyframes PlayerEjectionPanelOut {
 	0% {
 		float: left;
 		border-radius: 20px;
@@ -2142,7 +2142,7 @@ html,body {
 }
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardPlayerEjectionWrap.cl_boardIn .cl_boardPlayerEjection {
-	animation: PlayerEjectionAnimLastIn 400ms linear 0ms normal backwards;
+	animation: PlayerEjectionPanelIn 400ms linear 0ms normal backwards;
 }
 .cl_boardPlayerEjectionWrap.cl_boardIn .cl_PlayerEjectionLayer2_0  {
 	animation: PlayerEjection_Layer2_In 400ms linear 0ms normal backwards;
@@ -2154,7 +2154,7 @@ html,body {
 	animation: PlayerEjection_Layer2_0_1_2_In 200ms linear 400ms normal backwards;
 }
 .cl_boardPlayerEjectionWrap.cl_boardIn .cl_PlayerEjectionLayer3_1_FullName {
-	animation: PlayerEjection_Layer3_1_FullName_In 400ms linear 400ms normal backwards;
+	animation: PlayerEjectionAnimLastIn 400ms linear 400ms normal backwards;
 }
 .cl_boardPlayerEjectionWrap.cl_boardIn #TeamLogo {
 	animation: PlayerEjection_LogoTeam_In 200ms linear 300ms normal backwards;
@@ -2164,7 +2164,7 @@ html,body {
 }
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
 .cl_boardPlayerEjectionWrap.cl_boardOut .cl_boardPlayerEjection {
-	animation: PlayerEjectionAnimLastOut 400ms linear 100ms normal forwards;
+	animation: PlayerEjectionPanelOut 400ms linear 100ms normal forwards;
 }
 .cl_boardPlayerEjectionWrap.cl_boardOut .cl_PlayerEjectionLayer3_1_FullName {
 	animation: PlayerEjection_Layer3_1_FullName_Out 100ms linear 0ms normal forwards;
@@ -2176,7 +2176,7 @@ html,body {
 	animation: PlayerEjection_Layer2_0_1_2_Out 200ms linear 0ms normal forwards;
 }
 .cl_boardPlayerEjectionWrap.cl_boardOut .cl_PlayerEjectionLayer2_0 {
-	animation: PlayerEjection_Layer2_Out 500ms linear 400ms normal forwards;
+	animation: PlayerEjectionAnimLastOut 500ms linear 400ms normal forwards;
 }
 .cl_boardPlayerEjectionWrap.cl_boardOut #TeamLogo {
 	animation: PlayerEjection_LogoTeam_Out 100ms linear 0ms normal forwards;
@@ -3097,7 +3097,7 @@ html,body {
 }
 
 
-@keyframes CountAnimLastIn {
+@keyframes CountPanelIn {
 	0% {
 		width: 0;
 	}
@@ -3161,6 +3161,10 @@ html,body {
 	0%   {right: 100%;}
 	100% {right: -100%;}
 }
+@keyframes CountAnimLastIn {
+	0%   {right: 100%;}
+	100% {right: -100%;}
+}
 @keyframes CountRightToLeft {
 	0%   {right: -100%;}
 	100% {right: 100%;}
@@ -3213,13 +3217,13 @@ html,body {
 
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardCount.cl_boardIn .CountScores {
-    animation: CountAnimLastIn 400ms linear 0s normal backwards;
+    animation: CountPanelIn 400ms linear 0s normal backwards;
 }
 .cl_boardCount.cl_boardIn .CountScores_Layer1 .CountScores_Layer1_Left {
     animation: CountLeftToRight2 400ms linear 400ms normal backwards;
 }
 .cl_boardCount.cl_boardIn .CountScores_Layer2 .CountScores_Layer2_Left {
-    animation: CountLeftToRight 400ms linear 600ms normal backwards;
+    animation: CountAnimLastIn 400ms linear 600ms normal backwards;
 }
 .cl_boardCount.cl_boardIn .CountClassLayer1 .CountClassLinePlayerLeft {
     animation: CountOpacityShow 0ms linear 800ms normal backwards;
@@ -3763,7 +3767,7 @@ html,body {
 	background-size: contain;
 }
 
-@keyframes TeamRosterAnimLastIn {
+@keyframes TeamRosterPanelIn {
 	0% {
 		float: right;
 		width: 0%;
@@ -3817,7 +3821,7 @@ html,body {
 		right: -350px;
 	}
 }
-@keyframes TeamRoster_Layer6_1_In {
+@keyframes TeamRosterAnimLastIn {
 	from {
         opacity: 0;
         transform: skewX(9deg) translateX(-30px);
@@ -3834,13 +3838,13 @@ html,body {
 	right: 0;
 }
 .cl_TeamRosterWrap.cl_boardIn .cl_TeamRoster  {
-	animation: TeamRosterAnimLastIn 1000ms linear 0ms normal backwards;
+	animation: TeamRosterPanelIn 1000ms linear 0ms normal backwards;
 }
 .cl_TeamRosterWrap.cl_boardIn .cl_TeamRoster_Layer4_1  {
 	animation: TeamRoster_Layer4_1_In 1000ms linear 0ms normal backwards;
 }
 .cl_TeamRosterWrap.cl_boardIn .cl_TeamRoster_Layer6_1  {
-	animation: TeamRoster_Layer6_1_In 500ms ease-out 1000ms forwards;
+	animation: TeamRosterAnimLastIn 500ms ease-out 1000ms forwards;
 }
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
 .cl_TeamRosterWrap.cl_boardOut .cl_TeamRoster_Layer1 {
@@ -3991,7 +3995,7 @@ html,body {
     background-repeat: no-repeat;
     background-size: contain;
 }
-@keyframes Start5PlayerAnim1_In {
+@keyframes Start5PlayerAnimLastIn {
 	0% {
 		float: right;
 		width: 0%;
@@ -4073,7 +4077,7 @@ html,body {
 		left:-20px;
 	}
 }
-@keyframes Start5PlayerAnimLastIn {
+@keyframes Start5PlayerPanelIn {
 	0%   {opacity: 0;}
 	80%  {opacity: 1;}
 	100% {opacity: 1;}
@@ -4101,7 +4105,7 @@ html,body {
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardStart5Player.cl_boardIn .Start5Player_Boss,
 .cl_boardStart5Player.cl_boardIn .Start5Player_Lines  {
-	animation: Start5PlayerAnim1_In 1200ms linear 0s normal backwards;
+	animation: Start5PlayerAnimLastIn 1200ms linear 0s normal backwards;
 }
 .cl_boardStart5Player.cl_boardIn .Start5Player_Boss_Layer2  {
 	animation: Start5Player_Boss_Layer2_In 500ms linear 100ms normal backwards;
@@ -4232,7 +4236,7 @@ html,body {
 	background-repeat: no-repeat;
 	background-size: contain;
 }
-@keyframes TeamRoomAnim1_In {
+@keyframes TeamRoomAnimLastIn {
 	0% {
 		float: right;
 		width: 0px;
@@ -4332,7 +4336,7 @@ html,body {
 		opacity: 0;
 	}
 }
-@keyframes TeamRoomAnimLastIn {
+@keyframes TeamRoomPanelIn {
 	0%   {opacity: 0;}
 	80%  {opacity: 1;}
 	100% {opacity: 1;}
@@ -4359,7 +4363,7 @@ html,body {
 }
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardTeamRoom.cl_boardIn .TeamRoomClassBoss  {
-	animation: TeamRoomAnim1_In 1200ms linear 0s normal backwards;
+	animation: TeamRoomAnimLastIn 1200ms linear 0s normal backwards;
 }
 .cl_boardTeamRoom.cl_boardIn .TeamRoomBossLayer2  {
 	animation: TeamRoomBoss_Layer2_In 500ms linear 100ms normal backwards;
@@ -4537,7 +4541,7 @@ html,body {
     background-repeat: no-repeat;
     background-size: contain;
 }
-@keyframes Start5LeftAndRightAnim1_In {
+@keyframes Start5LeftAndRightAnimLastIn {
 	0% {
 		float: right;
 		width: 0%;
@@ -4619,7 +4623,7 @@ html,body {
 		left:-20px;
 	}
 }
-@keyframes Start5LeftAndRightAnimLastIn {
+@keyframes Start5LeftAndRightPanelIn {
 	0%   {opacity: 0;}
 	80%  {opacity: 1;}
 	100% {opacity: 1;}
@@ -4647,7 +4651,7 @@ html,body {
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardStart5LeftAndRight.cl_boardIn .Start5LeftAndRight_Boss,
 .cl_boardStart5LeftAndRight.cl_boardIn .Start5LeftAndRight_Lines  {
-	animation: Start5LeftAndRightAnim1_In 1200ms linear 0s normal backwards;
+	animation: Start5LeftAndRightAnimLastIn 1200ms linear 0s normal backwards;
 }
 .cl_boardStart5LeftAndRight.cl_boardIn .Start5LeftAndRight_Boss_Layer2  {
 	animation: Start5LeftAndRight_Boss_Layer2_In 500ms linear 100ms normal backwards;
@@ -4689,7 +4693,7 @@ html,body {
 Информационная панель:
     Shootout; - Послематчевые буллиты
 */
-.cl_boardShootout_1_3 {
+.cl_boardShootout {
 	will-change: transform;
     position: absolute;
     top: 65px;
@@ -4701,29 +4705,29 @@ html,body {
 	transform: skewX(350deg);
 }
 
-.cl_boardShootout_1_3 .ShootoutResultHeader,
-.cl_boardShootout_1_3 .ShootoutShotBody,
-.cl_boardShootout_1_3 .ShootoutResultBody {
+.cl_boardShootout .ShootoutResultHeader,
+.cl_boardShootout .ShootoutShotBody,
+.cl_boardShootout .ShootoutResultBody {
     height: 90px;
 }
-.cl_boardShootout_1_3 .ShootoutTeam,
-.cl_boardShootout_1_3 .ShootoutShot,
-.cl_boardShootout_1_3 .ShootoutResult {
+.cl_boardShootout .ShootoutTeam,
+.cl_boardShootout .ShootoutShot,
+.cl_boardShootout .ShootoutResult {
 	display: inline-block;
 	vertical-align: top;
 	height: 136px;
 }
-.cl_boardShootout_1_3 .ShootoutTeam {
+.cl_boardShootout .ShootoutTeam {
 	Width: 170px;
 }
-.cl_boardShootout_1_3 .ShootoutShot {
+.cl_boardShootout .ShootoutShot {
 	width: 60px;
 }
-.cl_boardShootout_1_3 .ShootoutResult {
+.cl_boardShootout .ShootoutResult {
 	width: 90px;
 }
 
-.cl_boardShootout_1_3 .ShootoutTeamHeader {
+.cl_boardShootout .ShootoutTeamHeader {
     font-size: 24pt;
     font-weight: bold;
     line-height: 40px;
@@ -4732,7 +4736,7 @@ html,body {
     color: #4b0101;
 
 }
-.cl_boardShootout_1_3 .ShootoutTeam .ShootoutTeamBody {
+.cl_boardShootout .ShootoutTeam .ShootoutTeamBody {
 	border-radius: 15px;
 	font-size: 22pt;
 	top: 45px;
@@ -4740,9 +4744,9 @@ html,body {
 	Width: 170px;
 }
 
-.cl_boardShootout_1_3 .ShootoutTeamHeaderBox,
-.cl_boardShootout_1_3 .ShootoutShotHeader,
-.cl_boardShootout_1_3 .ShootoutResultHeader {
+.cl_boardShootout .ShootoutTeamHeaderBox,
+.cl_boardShootout .ShootoutShotHeader,
+.cl_boardShootout .ShootoutResultHeader {
 	background-color: #fff;
 	width: 100%;
 	height: 40px;
@@ -4751,48 +4755,48 @@ html,body {
 	text-align: center;
 }
 
-.cl_boardShootout_1_3 .ShootoutTeamHeader,
-.cl_boardShootout_1_3 .ShootoutShotHeader,
-.cl_boardShootout_1_3 .ShootoutResultHeader,
-.cl_boardShootout_1_3 .ShootoutTeamBody,
-.cl_boardShootout_1_3 .ShootoutShotBody,
-.cl_boardShootout_1_3 .ShootoutResultBody {
+.cl_boardShootout .ShootoutTeamHeader,
+.cl_boardShootout .ShootoutShotHeader,
+.cl_boardShootout .ShootoutResultHeader,
+.cl_boardShootout .ShootoutTeamBody,
+.cl_boardShootout .ShootoutShotBody,
+.cl_boardShootout .ShootoutResultBody {
 	margin-bottom: 5px;
 	border-radius: 5px;
 	overflow: hidden;
 }
 
-.cl_boardShootout_1_3 .ShootoutTeamBody,
-.cl_boardShootout_1_3 .ShootoutShotBody,
-.cl_boardShootout_1_3 .ShootoutShotBodyBox,
-.cl_boardShootout_1_3 .ShootoutResultBody,
-.cl_boardShootout_1_3 .ShootoutResultBodyBox {
+.cl_boardShootout .ShootoutTeamBody,
+.cl_boardShootout .ShootoutShotBody,
+.cl_boardShootout .ShootoutShotBodyBox,
+.cl_boardShootout .ShootoutResultBody,
+.cl_boardShootout .ShootoutResultBodyBox {
 	background-color: #4b0101;
 	width: 100%;
 	height: 90px;
 }
-.cl_boardShootout_1_3 .ShootoutResultBody {
+.cl_boardShootout .ShootoutResultBody {
 	background-color: #990000;
 }
-.cl_boardShootout_1_3 .ShootoutShot_Center,
-.cl_boardShootout_1_3 .ShootoutResult_Center {
+.cl_boardShootout .ShootoutShot_Center,
+.cl_boardShootout .ShootoutResult_Center {
     width: 88%;
     height: 1px;
 	background-color: white;
     color: #fff;
     margin: 5px 0 4px 5%;
 }
-.cl_boardShootout_1_3 .ShootoutShot_Left,
-.cl_boardShootout_1_3 .ShootoutResult_Left,
-.cl_boardShootout_1_3 .ShootoutShot_Right,
-.cl_boardShootout_1_3 .ShootoutResult_Right {
+.cl_boardShootout .ShootoutShot_Left,
+.cl_boardShootout .ShootoutResult_Left,
+.cl_boardShootout .ShootoutShot_Right,
+.cl_boardShootout .ShootoutResult_Right {
 	width: 40px;
 	height: 40px;
 	line-height: 40px;
 	margin-left: 10px;
 }
-.cl_boardShootout_1_3 .ShootoutResult_Left,
-.cl_boardShootout_1_3 .ShootoutResult_Right {
+.cl_boardShootout .ShootoutResult_Left,
+.cl_boardShootout .ShootoutResult_Right {
 	font-size: 28pt;
     font-weight: 600;
     text-align: center;
@@ -4800,7 +4804,7 @@ html,body {
     margin-left: 0;
 	position: relative;
 }
-.cl_boardShootout_1_3 .ShootoutWinnerIndicator {
+.cl_boardShootout .ShootoutWinnerIndicator {
 	position: absolute;
 	top: 50%;
 	right: 8px;
@@ -4809,69 +4813,69 @@ html,body {
 	line-height: 18px;
 	transform: translateY(-50%);
 }
-.cl_boardShootout_1_3 .ShootoutWinnerIndicator svg {
+.cl_boardShootout .ShootoutWinnerIndicator svg {
 	width: 18px;
 	height: 18px;
 	fill: #fff;
 	display: block;
 }
-.cl_boardShootout_1_3 #ShootoutTeamLeftLogo,
-.cl_boardShootout_1_3 #ShootoutTeamRightLogo {
+.cl_boardShootout #ShootoutTeamLeftLogo,
+.cl_boardShootout #ShootoutTeamRightLogo {
 	background-size: contain;
 	background-repeat: no-repeat;
 	background-position: center;
 }
-.cl_boardShootout_1_3 .ShootoutLinePlayerLeft,
-.cl_boardShootout_1_3 .ShootoutLinePlayerRight {
+.cl_boardShootout .ShootoutLinePlayerLeft,
+.cl_boardShootout .ShootoutLinePlayerRight {
 	width: 100%;
 	height: 45px;
 	overflow: hidden;
 }
-.cl_boardShootout_1_3 .ShootoutLinePlayerLeft,
-.cl_boardShootout_1_3 .ShootoutLinePlayerRight {
+.cl_boardShootout .ShootoutLinePlayerLeft,
+.cl_boardShootout .ShootoutLinePlayerRight {
 	background-color: #990000;
 }
-.cl_boardShootout_1_3 .ShootoutLinePlayerLeft {
+.cl_boardShootout .ShootoutLinePlayerLeft {
 	border-radius: 15px 15px 0 0;
 }
-.cl_boardShootout_1_3 .ShootoutLinePlayerRight {
+.cl_boardShootout .ShootoutLinePlayerRight {
 	border-radius: 0 0 15px 15px;
 }
-.cl_boardShootout_1_3 .ShootoutLinePlayerLeft > div,
-.cl_boardShootout_1_3 .ShootoutLinePlayerRight > div,
-.cl_boardShootout_1_3 .ShootoutLineShootout > div {
+.cl_boardShootout .ShootoutLinePlayerLeft > div,
+.cl_boardShootout .ShootoutLinePlayerRight > div,
+.cl_boardShootout .ShootoutLineShootout > div {
 	display: inline-block;
 }
-.cl_boardShootout_1_3 .ShootoutLinePlayerLeft.select,
-.cl_boardShootout_1_3 .ShootoutLinePlayerRight.select {
+.cl_boardShootout .ShootoutLinePlayerLeft.select,
+.cl_boardShootout .ShootoutLinePlayerRight.select {
 	background-color: #fff;
 	color: red;
 }
-.cl_boardShootout_1_3 .ShootoutTeamBody #ShootoutTeamLeftLogo,
-.cl_boardShootout_1_3 .ShootoutTeamBody #ShootoutTeamRightLogo {
+.cl_boardShootout .ShootoutTeamBody #ShootoutTeamLeftLogo,
+.cl_boardShootout .ShootoutTeamBody #ShootoutTeamRightLogo {
 	width: 90px;
 	height: 45px;
 	line-height: 45px;
 	font-size: 32pt;
 	vertical-align: bottom;
 }
-.cl_boardShootout_1_3 #ShootoutTeamLeftShortName,
-.cl_boardShootout_1_3 #ShootoutTeamRightShortName {
+.cl_boardShootout #ShootoutTeamLeftShortName,
+.cl_boardShootout #ShootoutTeamRightShortName {
     text-align: center;
 	line-height: 45px;
 	font-size: 32pt;
 	font-weight: 600;
 	vertical-align: bottom;
 }
-.cl_boardShootout_1_3 #ShootoutTeamLeftShortName,
-.cl_boardShootout_1_3 #ShootoutTeamRightShortName {
+.cl_boardShootout #ShootoutTeamLeftShortName,
+.cl_boardShootout #ShootoutTeamRightShortName {
     width: 80px;
     text-align: left;
 }
 
 
-.cl_boardShootout_1_3 .ShootoutShotHeader,
-.cl_boardShootout_1_3 .ShootoutResultHeader {
+.cl_boardShootout .ShootoutShotHeader,
+.cl_boardShootout .ShootoutResultHeader {
 	font-size: 24pt;
 	font-weight: bold;
 	line-height: 40px;
@@ -4881,7 +4885,7 @@ html,body {
 }
 
 
-@keyframes Shootout_1_3AnimLastIn {
+@keyframes ShootoutPanelIn {
 	0% {
 		opacity: 0;
 	}
@@ -4889,7 +4893,7 @@ html,body {
 		opacity: 1;
 	}
 }
-@keyframes Shootout_1_3_TitleUP {
+@keyframes Shootout_TitleUP {
 	0% {
 		top: 50px;
 		opacity: 0;
@@ -4903,440 +4907,7 @@ html,body {
 		opacity: 1;
 	}
 }
-@keyframes Shootout_1_3_TitleWidthIn {
-	0% {
-		width: 0%;
-	}
-	100% {
-		width: 100%;
-	}
-}
-@keyframes Shootout_1_3AnimLastOut {
-	0% {
-		opacity: 1;
-	}
-	100% {
-		opacity: 0;
-	}
-}
-@keyframes Shootout_1_3_TitleDown {
-	0% {
-		top: 0px;
-		opacity: 1;
-	}
-	99% {
-		top: 50px;
-		opacity: 1;
-	}
-	100% {
-		top: 50px;
-		opacity: 0;
-	}
-}
-@keyframes Shootout_1_3_TitleWidthOut {
-	0% {
-		width: 100%;
-	}
-	100% {
-		width: 0%;
-	}
-}
-
-/* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
-.cl_boardShootout_1_3.cl_boardIn {
-    animation: Shootout_1_3AnimLastIn 500ms linear 0s normal backwards;
-}
-.cl_boardShootout_1_3.cl_boardIn .ShootoutTeamHeaderBox {
-    animation: Shootout_1_3_TitleUP 300ms linear 500ms normal backwards;
-}
-.cl_boardShootout_1_3.cl_boardIn .ShootoutShotBody,
-.cl_boardShootout_1_3.cl_boardIn .ShootoutResultBody {
-    animation: Shootout_1_3_TitleWidthIn 300ms linear 500ms normal backwards;
-}
-.cl_boardShootout_1_3.cl_boardIn .ShootoutShotHeader,
-.cl_boardShootout_1_3.cl_boardIn .ShootoutResultHeader {
-    animation: Shootout_1_3_TitleUP 200ms linear 700ms normal backwards;
-}
-/* Анимация: Закрытие панели ------------------------------------------------------------- */
-.cl_boardShootout_1_3.cl_boardOut {
-    animation: Shootout_1_3AnimLastOut 500ms linear 0s normal forwards;
-}
-.cl_boardShootout_1_3.cl_boardOut .ShootoutTeamHeaderBox {
-    animation: Shootout_1_3_TitleUP 300ms linear 500ms normal forwards;
-}
-.cl_boardShootout_1_3.cl_boardOut .ShootoutShotBody,
-.cl_boardShootout_1_3.cl_boardOut .ShootoutResultBody {
-    animation: Shootout_1_3_TitleWidthOut 300ms linear 500ms normal forwards;
-}
-.cl_boardShootout_1_3.cl_boardOut .ShootoutShotHeader,
-.cl_boardShootout_1_3.cl_boardOut .ShootoutResultHeader {
-    animation: Shootout_1_3_TitleUP 200ms linear 700ms normal forwards;
-}
-
-/* ################################################################################################
-Информационная панель:
-    Shootout; - Послематчевые буллиты
-*/
-/*
-.cl_boardShootout_1_5 {
-    position: absolute;
-    top: 65px;
-    left: 125px;
-    margin: 0 auto;
-    color: white;
-	width: 700px;
-	height: 179px;
-	transform: skewX(350deg);
-}
-.ShootoutScores,
-.ShootoutLayer1 {
-	width: 170px;
-}
-.ShootoutLayer2,
-.ShootoutLayer3,
-.ShootoutLayer4,
-.ShootoutLayer5,
-.ShootoutLayer6,
-.ShootoutLayer7 {
-    width: 60px;
-	height: 135px;
-}
-.ShootoutScores,
-.ShootoutLayer1,
-.ShootoutLayer2_0,
-.ShootoutLayer3_0,
-.ShootoutLayer4_0,
-.ShootoutLayer5_0,
-.ShootoutLayer6_0,
-.ShootoutLayer7_0,
-.ShootoutLayer2_1,
-.ShootoutLayer3_1,
-.ShootoutLayer4_1,
-.ShootoutLayer5_1,
-.ShootoutLayer6_1,
-.ShootoutLayer7_1 {
-    height: 90px;
-}
-.ShootoutScores {
-	border-radius: 15px;
-	overflow: hidden;
-	font-size: 22pt;
-	top:45px;
-}
-.ShootoutScores,
-.ShootoutLayer1,
-.ShootoutLayer2,
-.ShootoutLayer2_0,
-.ShootoutLayer2_1,
-.ShootoutLayer3,
-.ShootoutLayer3_0,
-.ShootoutLayer3_1,
-.ShootoutLayer4,
-.ShootoutLayer4_0,
-.ShootoutLayer4_1,
-.ShootoutLayer5,
-.ShootoutLayer5_0,
-.ShootoutLayer5_1,
-.ShootoutLayer6,
-.ShootoutLayer6_0,
-.ShootoutLayer6_1,
-.ShootoutLayer7,
-.ShootoutLayer7_0,
-.ShootoutLayer7_1,
-.ShootoutLayer2_Left,
-.ShootoutLayer3_Left,
-.ShootoutLayer4_Left,
-.ShootoutLayer5_Left,
-.ShootoutLayer6_Left,
-.ShootoutLayer7_Left,
-.ShootoutLayer2_Center,
-.ShootoutLayer3_Center,
-.ShootoutLayer4_Center,
-.ShootoutLayer5_Center,
-.ShootoutLayer6_Center,
-.ShootoutLayer7_Center,
-.ShootoutLayer2_Right,
-.ShootoutLayer3_Right,
-.ShootoutLayer4_Right,
-.ShootoutLayer5_Right,
-.ShootoutLayer6_Right,
-.ShootoutLayer7_Right {
-	position: absolute;
-	z-index: 100;
-}
-.ShootoutLayer2,
-.ShootoutLayer3,
-.ShootoutLayer4,
-.ShootoutLayer5,
-.ShootoutLayer6,
-.ShootoutLayer7 {
-	top: 0;
-	overflow: hidden;
-}
-.ShootoutLayer2 {
-	left: 190px;
-}
-.ShootoutLayer3 {
-	left: 255px;
-}
-.ShootoutLayer4 {
-	left: 320px;
-}
-.ShootoutLayer5 {
-	left: 385px;
-}
-.ShootoutLayer6 {
-	left: 450px;
-}
-.ShootoutLayer7 {
-	left: 535px;
-	width: 90px;
-}
-.ShootoutLayer2_0,
-.ShootoutLayer3_0,
-.ShootoutLayer4_0,
-.ShootoutLayer5_0,
-.ShootoutLayer6_0,
-.ShootoutLayer7_0 {
-	background-color: #fff;
-	width: 100%;
-	border-radius: 5px;
-	top: 0;
-}
-
-
-.ShootoutLayer2_1,
-.ShootoutLayer3_1,
-.ShootoutLayer4_1,
-.ShootoutLayer5_1,
-.ShootoutLayer6_1,
-.ShootoutLayer7_1 {
-	background-color: #4b0101;
-	width: 100%;
-	border-radius: 5px;
-	bottom: 0;
-	overflow: hidden;
-}
-.ShootoutLayer7_1 {
-	background-color: #990000;
-}
-.ShootoutLayer2_Center,
-.ShootoutLayer3_Center,
-.ShootoutLayer4_Center,
-.ShootoutLayer5_Center,
-.ShootoutLayer6_Center,
-.ShootoutLayer7_Center {
-	top: 35px;
-    width: 88%;
-    height: 20px;
-    color: #fff;
-    margin-left: 5%;
-}
-.ShootoutLayer2_Left,
-.ShootoutLayer3_Left,
-.ShootoutLayer4_Left,
-.ShootoutLayer5_Left,
-.ShootoutLayer6_Left,
-.ShootoutLayer7_Left {
-	top: 0px;
-}
-.ShootoutLayer2_Right,
-.ShootoutLayer3_Right,
-.ShootoutLayer4_Right,
-.ShootoutLayer5_Right,
-.ShootoutLayer6_Right,
-.ShootoutLayer7_Right {
-	bottom: 0px;
-}
-.ShootoutLayer2_Left,
-.ShootoutLayer3_Left,
-.ShootoutLayer4_Left,
-.ShootoutLayer5_Left,
-.ShootoutLayer6_Left,
-.ShootoutLayer7_Left,
-.ShootoutLayer2_Right,
-.ShootoutLayer3_Right,
-.ShootoutLayer4_Right,
-.ShootoutLayer5_Right,
-.ShootoutLayer6_Right,
-.ShootoutLayer7_Right {
-	width: 40px;
-	height: 40px;
-	margin-left: 10px;
-	margin-bottom: 4px;
-}
-.ShootoutLayer7_Left,
-.ShootoutLayer7_Right {
-	font-size: 28pt;
-    font-weight: 600;
-    text-align: center;
-    width: 100%;
-    margin-left: 0;
-}
-#ShootoutTeamLeftLogo,#ShootoutTeamRightLogo {
-	background-size: contain;
-	background-repeat: no-repeat;
-	background-position: center;
-}
-.ShootoutLinePlayerLeft, .ShootoutLinePlayerRight, .ShootoutLineShootout {
-	width: 100%;
-	height: 45px;
-	overflow: hidden;
-}
-.ShootoutLinePlayerLeft,
-.ShootoutLinePlayerRight {
-	background-color: #990000;
-}
-.ShootoutLinePlayerLeft {
-	border-radius: 15px 15px 0 0;
-}
-.ShootoutLinePlayerRight {
-	border-radius: 0 0 15px 15px;
-}
-.ShootoutLineShootout {
-	background-color: #4b0101;
-}
-.ShootoutLineShootout {
-	border-radius: 0 0 15px 15px;
-}
-.ShootoutShootoutPowerPlayScores {
-	background-color: white;
-	color: #4b0101;
-}
-.ShootoutLinePlayerLeft > div, .ShootoutLinePlayerRight > div, .ShootoutLineShootout > div {
-	display: inline-block;
-}
-.ShootoutLinePlayerLeft.select, .ShootoutLinePlayerRight.select {
-	background-color: #fff;
-	color: red;
-}
-.ShootoutLayer1 #ShootoutTeamLeftLogo,.ShootoutLayer1 #ShootoutTeamRightLogo {
-	width: 90px;
-	height: 45px;
-	line-height: 45px;
-	font-size: 32pt;
-	vertical-align: bottom;
-}
-#ShootoutTeamLeftShortName,#ShootoutTeamRightShortName {
-    text-align: center;
-	line-height: 45px;
-	font-size: 32pt;
-	font-weight: 600;
-	vertical-align: bottom;
-}
-#ShootoutTeamLeftShortName,#ShootoutTeamRightShortName {
-    width: 80px;
-    text-align: left;
-}
-#ShootoutPlayerLeftShootout,#ShootoutPlayerRightShootout {
-	width: 48px;
-}
-#ShootoutTime {
-    width: 100px;
-	text-align: center;
-	line-height: 45px;
-	font-size: 22pt;
-	vertical-align: bottom;
-}
-#ShootoutTimeHR {
-    width: 110px;
-	vertical-align: top;
-	line-height: 45px;
-	font-size: 22pt;
-	vertical-align: bottom;
-}
-#ShootoutPeriodBlock {
-    color: #fff;
-    text-align: center;
-    width: 45px;
-	line-height: 45px;
-	font-size: 22pt;
-	vertical-align: bottom;
-}
-.ShootoutPeriodPost {
-    font-size: 10pt;
-    vertical-align: top;
-    line-height: 22pt;
-}
-#ShootoutPause,#ShootoutWarmUp {
-    line-height: 45px;
-    text-align: center;
-	font-size: 14pt;
-}
-.ShootoutLayer_Goal {
-	z-index: 110;
-	vertical-align: middle;
-	text-align: center;
-	background-color: red;
-	opacity: 0;
-	border-radius: 15px;
-}
-.ShootoutLayer_Goal_Text, .ShootoutLayer_TimeOut_Text {
-	vertical-align: middle;
-    line-height: 135px;
-    font-size: 50px;
-	position: absolute;
-    width: 100%;
-    height: 100%;
-	left: 100%;
-}
-.ShootoutLayer_TimeOut_Text {
-	width: 220%;
-}
-
-.cl_boardShootoutPowerPlay {
-    position: absolute;
-    top: 0px;
-    left: 0px;
-    margin: 0 auto;
-}
-.cl_boardShootoutPowerPlay,
-.ShootoutPowerPlay,
-.ShootoutShootoutPowerPlayScores {
-	width: 170px;
-}
-.cl_boardShootoutPowerPlay,
-.ShootoutPowerPlay,
-.ShootoutShootoutPowerPlayScores,
-.ShootoutLayer2_0,
-.ShootoutLayer3_0,
-.ShootoutLayer4_0,
-.ShootoutLayer5_0,
-.ShootoutLayer6_0,
-.ShootoutLayer7_0 {
-	font-size: 24pt;
-	font-weight: bold;
-	line-height: 40px;
-	height: 40px;
-	text-align: center;
-	color: #4b0101;
-}
-.ShootoutShootoutPowerPlayScores {
-	border-radius: 10px;
-	overflow: hidden;
-}
-.ShootoutShootoutPowerPlayScores_Text span {
-	vertical-align: middle;
-	line-height: 100%;
-}
-.ShootoutShootoutPowerPlayScores_Text {
-	width: 100%;
-	height: 100%;
-	overflow: hidden;
-	display: inline-block;
-	text-align: center;
-}
-
-
-@keyframes Shootout_1_5AnimLastIn {
-	0% {
-		opacity: 0;
-	}
-	100% {
-		opacity: 1;
-	}
-}
-@keyframes Shootout_1_5_TitleUP {
+@keyframes ShootoutAnimLastIn {
 	0% {
 		top: 50px;
 		opacity: 0;
@@ -5350,7 +4921,7 @@ html,body {
 		opacity: 1;
 	}
 }
-@keyframes Shootout_1_5_TitleWidthIn {
+@keyframes Shootout_TitleWidthIn {
 	0% {
 		width: 0%;
 	}
@@ -5358,7 +4929,7 @@ html,body {
 		width: 100%;
 	}
 }
-@keyframes Shootout_1_5AnimLastOut {
+@keyframes ShootoutAnimLastOut {
 	0% {
 		opacity: 1;
 	}
@@ -5366,7 +4937,7 @@ html,body {
 		opacity: 0;
 	}
 }
-@keyframes Shootout_1_5_TitleDown {
+@keyframes Shootout_TitleDown {
 	0% {
 		top: 0px;
 		opacity: 1;
@@ -5380,61 +4951,46 @@ html,body {
 		opacity: 0;
 	}
 }
-@keyframes Shootout_1_5_TitleWidthOut {
+@keyframes Shootout_TitleWidthOut {
 	0% {
 		width: 100%;
 	}
 	100% {
 		width: 0%;
 	}
-}*/
+}
 
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
-.cl_boardShootout_1_5.cl_boardIn {
-    animation: Shootout_1_5AnimLastIn 500ms linear 0s normal backwards;
+.cl_boardShootout.cl_boardIn {
+    animation: ShootoutPanelIn 500ms linear 0s normal backwards;
 }
-.cl_boardShootout_1_5.cl_boardIn .cl_boardShootoutPowerPlay {
-    animation: Shootout_1_5_TitleUP 300ms linear 500ms normal backwards;
+.cl_boardShootout.cl_boardIn .ShootoutTeamHeaderBox {
+    animation: Shootout_TitleUP 300ms linear 500ms normal backwards;
 }
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer2_1,
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer3_1,
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer4_1,
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer5_1,
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer6_1,
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer7_1 {
-    animation: Shootout_1_5_TitleWidthIn 300ms linear 500ms normal backwards;
+.cl_boardShootout.cl_boardIn .ShootoutShotBody,
+.cl_boardShootout.cl_boardIn .ShootoutResultBody {
+    animation: Shootout_TitleWidthIn 300ms linear 500ms normal backwards;
 }
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer2_0,
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer3_0,
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer4_0,
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer5_0,
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer6_0,
-.cl_boardShootout_1_5.cl_boardIn .ShootoutLayer7_0 {
-    animation: Shootout_1_5_TitleUP 200ms linear 700ms normal backwards;
+.cl_boardShootout.cl_boardIn .ShootoutShotHeader,
+.cl_boardShootout.cl_boardIn .ShootoutResultHeader {
+    animation: ShootoutAnimLastIn 200ms linear 700ms normal backwards;
 }
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
-.cl_boardShootout_1_5.cl_boardOut {
-    animation: Shootout_1_5AnimLastOut 500ms linear 0s normal forwards;
+.cl_boardShootout.cl_boardOut {
+    animation: ShootoutAnimLastOut 500ms linear 0s normal forwards;
 }
-.cl_boardShootout_1_5.cl_boardOut .cl_boardShootoutPowerPlay {
-    animation: Shootout_1_5_TitleUP 300ms linear 500ms normal forwards;
+.cl_boardShootout.cl_boardOut .ShootoutTeamHeaderBox {
+    animation: Shootout_TitleDown 300ms linear 0ms normal forwards;
 }
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer2_1,
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer3_1,
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer4_1,
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer5_1,
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer6_1,
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer7_1 {
-    animation: Shootout_1_5_TitleWidthOut 300ms linear 500ms normal forwards;
+.cl_boardShootout.cl_boardOut .ShootoutShotBody,
+.cl_boardShootout.cl_boardOut .ShootoutResultBody {
+    animation: Shootout_TitleWidthOut 300ms linear 0ms normal forwards;
 }
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer2_0,
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer3_0,
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer4_0,
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer5_0,
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer6_0,
-.cl_boardShootout_1_5.cl_boardOut .ShootoutLayer7_0 {
-    animation: Shootout_1_5_TitleUP 200ms linear 700ms normal forwards;
+.cl_boardShootout.cl_boardOut .ShootoutShotHeader,
+.cl_boardShootout.cl_boardOut .ShootoutResultHeader {
+    animation: Shootout_TitleDown 200ms linear 0ms normal forwards;
 }
+
 /* ################################################################################################
 Информационная панель:
     FinalResultBottom; - Финальный счёт, Нижний титр

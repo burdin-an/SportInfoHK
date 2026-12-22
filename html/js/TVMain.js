@@ -113,11 +113,17 @@ let EventDB = [];
 let JsonData;
 let boardOpen = {
 	'Count': false,
+	'Shootout': false,
 	'Logo1': false,
 	'Start': false,
 	'Judges': false,
 	'Start5': false,
-	'TrainerTeam': false,
+	'TeamTrainer': false,
+	'TeamRoom': false,
+	'TeamRoster': false,
+	'Start5Player': false,
+	'FinalResultBottom': false,
+	'Goal2': false,
 	'Welcome': false,
 	'PlayerTeam': false,
 	'Commentators': false,
@@ -153,6 +159,23 @@ let timerCloseBoardCount;
 let timerWelcome;
 
 window.addEventListener("load", (event) => {
+	const animations = new BoardAnimationManager((name, state) => {
+		// Старый флаг меняется только по завершении входа или выхода.
+		if (state === 'OPEN') boardOpen[name] = true;
+		if (state === 'CLOSED') {
+			boardOpen[name] = false;
+			if (name === 'Welcome') clearInterval(timerWelcome);
+		}
+	});
+	const mounted = name => animations.state(name) !== 'CLOSED';
+	function requestBoard(name, data, render) {
+		if (LocationIsStatic && data && data.dAction !== LocationStaticAction) return;
+		animations.show(name, () => {
+			render(data, name);
+			return document.getElementById('board' + name);
+		});
+	}
+
 	let pendingEjection = null;
 	let pendingGoal = null;
 	let pendingGoalTop = null;
@@ -175,11 +198,11 @@ window.addEventListener("load", (event) => {
 		if (pendingGoalTop) showGoalTop(pendingGoalTop);
 		pendingGoalTop = null;
 		if (pendingGoal && typeof FS_BoardPlayerGoal === 'function') {
-			showBoardPlayerGoal(pendingGoal, 'PlayerGoal');
+			requestBoard('PlayerGoal', pendingGoal, showBoardPlayerGoal);
 		}
 		pendingGoal = null;
 		if (pendingEjection && typeof FS_BoardPlayerEjection === 'function') {
-			showBoardPlayerEjection(pendingEjection, 'PlayerEjection');
+			requestBoard('PlayerEjection', pendingEjection, showBoardPlayerEjection);
 		}
 		pendingEjection = null;
 	}, {once: true});
@@ -200,7 +223,7 @@ window.addEventListener("load", (event) => {
 				return false;
 			}
 			//Обновить табло
-			if (Action == 'UpdateScore' && (boardOpen['Count'] || boardOpen['Timer'] || boardOpen['Pause'])) {
+			if (Action == 'UpdateScore' && (mounted('Count') || mounted('Timer') || mounted('Pause'))) {
 				//showBoardPause('Pause');
 				//console.log(JsonData.EventDB);
 				if (JsonData.EventDB.Score.Left != EventDBLocal.Score.Left) {
@@ -221,7 +244,7 @@ window.addEventListener("load", (event) => {
 				if (JsonData.EventDB.Timer.Type != EventDBLocal.Timer.Type) {
 					TimerType(JsonData.EventDB);
 				}
-				if (boardOpen['Count']) {
+				if (mounted('Count')) {
 					PowerPlay(JsonData.EventDB);
 				}
 				EventDBLocal = JsonData.EventDB;
@@ -261,60 +284,58 @@ window.addEventListener("load", (event) => {
 						hideGoalTop(true);
 						pendingGoal = null;
 						pendingEjection = null;
-						if (boardOpen['Count']) {
-							cleanBoardPersonal();
-						}
+						animations.clear();
 						break;
 					//Скрыть
 					case Action?.startsWith('Hide'):
 						if (Action === 'HideGoalTop' || Action === 'HidePlayerGoal' || Action === 'HideCount') hideGoalTop();
 						if (Action === 'HidePlayerGoal') pendingGoal = null;
 						if (Action === 'HidePlayerEjection') pendingEjection = null;
-						hideBoard(Action.replace("Hide", ""));
+						animations.hide(Action.slice(4));
 						break;
 					//Показать: Верхний счёт и время
 					case Action === 'ShowBoardCount':
-						showBoardCount(JsonData,'Count');
+						requestBoard('Count', JsonData, showBoardCount);
 						break;
 						//Показать: Логотип №1
 					case Action === 'ShowBoardLogo1':
-						showBoardLogo1(JsonData,'Logo1');
+						requestBoard('Logo1', JsonData, showBoardLogo1);
 						break;
 					//Показать: Команды
 					case Action === 'ShowBoardStart':
-						showBoardStart(JsonData,'Start');
+						requestBoard('Start', JsonData, showBoardStart);
 						break;
 					//Показать: Стартовый состав команды
 					case Action === 'ShowBoardTeamRoster':
-						showBoardTeamRoster(JsonData,'TeamRoster');
+						requestBoard('TeamRoster', JsonData, showBoardTeamRoster);
 						break;
 					//Показать: Стартовые пятерки команды
 					case Action === 'ShowBoardStart5Player':
-						showBoardStart5Player(JsonData,'Start5Player');
+						requestBoard('Start5Player', JsonData, showBoardStart5Player);
 						break;
 					//Показать: Стартовые пятерки обеих команд
 					case Action === 'ShowBoardStart5LeftAndRight':
-						showBoardStart5LeftAndRight(JsonData,'Start5LeftAndRight');
+						requestBoard('Start5LeftAndRight', JsonData, showBoardStart5LeftAndRight);
 						break;
 					//Показать: Гео 
 					case Action === 'ShowBoardWelcome':
-						showBoardWelcome(JsonData, 'Welcome');
+						requestBoard('Welcome', JsonData, showBoardWelcome);
 						break;
 					//Показать: Судейская бригада
 					case Action === 'ShowBoardJudges':
-						showBoardJudges(JsonData, 'Judges');
+						requestBoard('Judges', JsonData, showBoardJudges);
 						break;
 					//Показать: Комментаторы
 					case Action === 'ShowBoardCommentators':
-						showBoardCommentators(JsonData, 'Commentators');
+						requestBoard('Commentators', JsonData, showBoardCommentators);
 						break;
 					//Показать: Тренер
 					case Action === 'ShowBoardTeamTrainer':
-						showBoardTeamTrainer(JsonData, 'TeamTrainer');
+						requestBoard('TeamTrainer', JsonData, showBoardTeamTrainer);
 						break;
 					//Показать: Игрок
 					case Action === 'ShowBoardPlayerTeam':
-						showBoardPlayerTeam(JsonData, 'PlayerTeam');
+						requestBoard('PlayerTeam', JsonData, showBoardPlayerTeam);
 						break;
 					//Показать: Хоккеист, забивший гол
 					case Action === 'ShowBoardGoalTop':
@@ -322,7 +343,7 @@ window.addEventListener("load", (event) => {
 						break;
 					case Action === 'ShowBoardPlayerGoal':
 						if (typeof FS_BoardPlayerGoal === 'function') {
-							showBoardPlayerGoal(JsonData, 'PlayerGoal');
+							requestBoard('PlayerGoal', JsonData, showBoardPlayerGoal);
 						} else {
 							pendingGoal = JsonData;
 						}
@@ -330,7 +351,7 @@ window.addEventListener("load", (event) => {
 					//Показать карточку оштрафованного игрока
 					case Action === 'ShowBoardTeamPlayerEjection':
 						if (typeof FS_BoardPlayerEjection === 'function') {
-							showBoardPlayerEjection(JsonData, 'PlayerEjection');
+							requestBoard('PlayerEjection', JsonData, showBoardPlayerEjection);
 						} else {
 							pendingEjection = JsonData;
 						}
@@ -341,19 +362,19 @@ window.addEventListener("load", (event) => {
 						break;
 					//Гол2
 					case Action === 'ShowBoardGoal2':
-						ShowBoardGoal2(JsonData, 'Goal2');
+						requestBoard('Goal2', JsonData, ShowBoardGoal2);
 						break;
 					//Показать счёт в конце периода
 					case Action === 'ShowBoardEndPeriod':
-						showBoardEndPeriod(JsonData, 'EndPeriod');
+						requestBoard('EndPeriod', JsonData, showBoardEndPeriod);
 						break;
 					//Показать счёт в начале периода
 					case Action === 'ShowBoardStartPeriod':
-						showBoardStartPeriod(JsonData, 'StartPeriod');
+						requestBoard('StartPeriod', JsonData, showBoardStartPeriod);
 						break;
 					//Показать раздевалку команды
 					case Action === 'ShowBoardTeamRoom':
-						showBoardTeamRoom(JsonData, 'TeamRoom');
+						requestBoard('TeamRoom', JsonData, showBoardTeamRoom);
 						break;
 					//Показать команду без вратаря, 6 человек на поле
 					case Action === 'ShowBoardEmptyNet':
@@ -373,19 +394,20 @@ window.addEventListener("load", (event) => {
 						break;
 					//Показать: Послематчевые буллиты от 1 до 3 бросков
 					case Action === 'ShowBoardShootout':
-						showBoardShootout(JsonData,'Shootout');
+						if (mounted('Shootout')) showBoardShootoutUpdate(JsonData);
+						requestBoard('Shootout', JsonData, showBoardShootout);
 						break;
 					//Обновить: Послематчевые буллиты
 					case Action === 'ShowBoardShootoutUpdate':
-						showBoardShootoutUpdate(JsonData, 'ShootoutUpdate');
+						showBoardShootoutUpdate(JsonData);
 						break;
 					//Показать: Перерыв
 					case Action === 'ShowBoardPause':
-						showBoardPause(JsonData, 'Pause');
+						requestBoard('Pause', JsonData, showBoardPause);
 						break;
 					//Показать: Финальный счёт
 					case Action === 'ShowBoardFinalResultBottom':
-						showBoardFinalResultBottom(JsonData, 'FinalResultBottom');
+						requestBoard('FinalResultBottom', JsonData, showBoardFinalResultBottom);
 						break;
 				}
 			}
@@ -413,7 +435,6 @@ window.addEventListener("load", (event) => {
 			'Timer':        '0  00:00'
 		}));
 		//setInterval(currentTime, 1);
-		showBoardAnimation("Timer");
 	}
 	function Timer(EventDB) {
 		let tempSec = '00';
@@ -431,7 +452,7 @@ window.addEventListener("load", (event) => {
 			tempMSec = EventDB.Timer.MSec;
 		}
 		
-		if (boardOpen['Timer']) {
+		if (mounted('Timer')) {
 			const IDTimer   = document.getElementById('CountClassTime');
 			if (IDTimer) { IDTimer.innerText = (EventDB.Timer.Min === 0 && EventDB.Timer.Type <= 1) ? EventDB.Period + " 0:" + tempSec + "." + tempMSec : EventDB.Period + '  ' + EventDB.Timer.Min + ":" + tempSec;}
 		} else {
@@ -656,7 +677,6 @@ window.addEventListener("load", (event) => {
 	};
 	function showBoardCount(JsonData,Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action] || (!boardOpen[Action] && JsonData.dAction == 'UpdateBoardCount')) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 
 
@@ -688,20 +708,16 @@ window.addEventListener("load", (event) => {
 		TimerType(JsonData.EventDB);
 		PowerPlay(JsonData.EventDB);
 
-		showBoardAnimation(Action);
 	}
 	function showBoardLogo1(JsonData, Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 		
 		$("#root_boardLogo1").html(FS_BoardLogo1());
 		$("#boardLogo1").css('background-image',"url('LogoPlaceLocal/" + JsonData.Logo + ".png')");
-		showBoardAnimation(Action);
 	}
 	function showBoardStart(JsonData,Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 		const element = document.getElementById('root_board' + Action);
 		if (element) {
@@ -727,11 +743,9 @@ window.addEventListener("load", (event) => {
 		if (PlayerRightLogo) {
 			PlayerRightLogo.style.backgroundImage = `url('LogoTeamLocal/${JsonData.EventDB.PlayerRight.Logo}.png')`;
 		}
-		showBoardAnimation(Action);
 	}
 	function showBoardTeamRoster(JsonData,Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 		const PlayerTemp = {
 			Napadenie: [],
@@ -796,11 +810,9 @@ window.addEventListener("load", (event) => {
 		if (TeamLeftLogo) {
 			TeamLeftLogo.style.backgroundImage = `url('LogoTeamLocal/${JsonData.Team.Logo}.png')`;
 		}
-		showBoardAnimation(Action);
 	}
 	function showBoardStart5Player(JsonData,Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 		const tempStart5 = {
 			LF: { Number: "0", FullName: "", Photo: "" },
@@ -843,11 +855,9 @@ window.addEventListener("load", (event) => {
 		if (TeamLeftLogo) {
 			TeamLeftLogo.style.backgroundImage = `url('LogoTeamLocal/${JsonData.Team.Logo}.png')`;
 		}
-		showBoardAnimation(Action);
 	}
 	function showBoardStart5LeftAndRight(JsonData,Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 		const tempStart5LeftAndRight = {};
 		const positions = ['LF', 'RF', 'CF', 'GT', 'LD', 'RD'];
@@ -916,13 +926,11 @@ window.addEventListener("load", (event) => {
 		if (PlayerRightLogo) {
 			PlayerRightLogo.style.backgroundImage = `url('LogoTeamLocal/${tempStart5LeftAndRight.Right.Logo}.png')`;
 		}
-		showBoardAnimation(Action);
 	}
 	function showBoardWelcome(JsonData,Action) {
 		let WeatherDB = JsonData.EventDB.GameWeather;
 		let ArenaDB = JsonData.EventDB.GamePlace;
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 		var today = new Date();
 		var time = ((today.getHours() < 10)?"0":"") + today.getHours() + ":" + ((today.getMinutes() < 10)?"0":"") + today.getMinutes();
@@ -986,7 +994,6 @@ window.addEventListener("load", (event) => {
 				elementTime.innerHTML = time;
 			}, 1000);
 		}
-		showBoardAnimation(Action);
 	}
 	function showBoardJudges(JsonData,Action) {
 		let JudgeFirst = JsonData.EventDB.JudgeFirst;
@@ -1029,13 +1036,11 @@ window.addEventListener("load", (event) => {
 			else {
 				//$('.JudgesClassBossTitle').html("Главные судьи");
 			}
-			showBoardAnimation(Action);
 		}
 	}
 	function showBoardCommentators(JsonData,Action) {
 		let DB = JsonData.EventDB.Commentators;
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 		if (DB[2] == null) {
 			DB[2] = {
@@ -1057,7 +1062,6 @@ window.addEventListener("load", (event) => {
 			$('#Commentators_One').removeClass("d-none");
 			$('#Commentators_Two').addClass("d-none");
 		}
-		showBoardAnimation(Action);
 	}
 	function ShowBoardGoal(JsonData,Action) {
 		let DB = JsonData.TeamPosition;
@@ -1085,11 +1089,9 @@ window.addEventListener("load", (event) => {
 		if (debuging != false) {console.log('Action: Show Goal');};
 		$('#root_board' + Action).html(FS_BoardGoal2());
 		$("#Goal2ClassLayer_Logo").css('background-image',"url('LogoTeamLocal/" + JsonData.Logo + ".png')");
-		showBoardAnimation(Action);
 	}
 	function showBoardTeamTrainer(JsonData,Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 
 		$('#root_board' + Action).html(FS_BoardTeamTrainer({
@@ -1097,11 +1099,9 @@ window.addEventListener("load", (event) => {
 			'FullName': JsonData.TrainerFullName
 		}));
 		$("#TeamLogo").css('background-image',"url('LogoTeamLocal/" + JsonData.Team.Logo + ".png')");
-		showBoardAnimation(Action);
 	}
 	function showBoardPlayerTeam(JsonData,Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 
 		$('#root_board' + Action).html(FS_BoardPlayerTeam({
@@ -1114,11 +1114,9 @@ window.addEventListener("load", (event) => {
 		}));
 		$("#PlayerTeamPhoto").css('background-image',"url('PhotoPlayersLocal/" + JsonData.Value.Photo + ".png')");
 		$("#TeamLogo").css('background-image',"url('LogoTeamLocal/" + JsonData.Value.TeamLogo + ".png')");
-		showBoardAnimation(Action);
 	}
 	function showBoardPlayerGoal(JsonData,Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 
 		$('#root_board' + Action).html(FS_BoardPlayerGoal({
@@ -1131,11 +1129,9 @@ window.addEventListener("load", (event) => {
 		}));
 		$('#root_boardPlayerGoal #PlayerTeamPhoto').css('background-image',"url('PhotoPlayersLocal/" + JsonData.Value.Photo + ".png')");
 		$('#root_boardPlayerGoal #TeamLogo').css('background-image',"url('LogoTeamLocal/" + JsonData.Value.TeamLogo + ".png')");
-		showBoardAnimation(Action);
 	}
 	function showBoardPlayerEjection(JsonData,Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 
 		$('#root_board' + Action).html(FS_BoardPlayerEjection({
@@ -1153,12 +1149,10 @@ window.addEventListener("load", (event) => {
 			root.find('[id="PlayerTeamPhoto"]').css('background-image',"url('PhotoPlayersLocal/" + JsonData.Value.Photo + ".png')");
 		}
 		root.find('[id="TeamLogo"]').css('background-image',"url('LogoTeamLocal/" + JsonData.Value.TeamLogo + ".png')");
-		showBoardAnimation(Action);
 	}
 	function showBoardTeamRoom(JsonData,Action) {
 		let TeamDB = JsonData.Team;
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 
 		const element = document.getElementById('root_board' + Action);
@@ -1171,135 +1165,53 @@ window.addEventListener("load", (event) => {
 		if (PlayerLeftLogo) {
 			PlayerLeftLogo.style.backgroundImage = `url('LogoTeamLocal/${JsonData.Team.Logo}.png')`;
 		}
-		showBoardAnimation(Action);
 	}
-	function showBoardShootout(JsonData,Action) {
-		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action] || (!boardOpen[Action] && JsonData.dAction == 'UpdateBoardShootout')) {return;}
-		if (debuging != false) {console.log('Action: ' + Action);};
-		
-		let tempShot = "";
-		if (JsonData.dAction != 'UpdateBoardShootout') {
-			let tempCount = 1;
-			if (JsonData.Shootout.Round <= JsonData.Shootout.Mode) {
-				tempCount = JsonData.Shootout.Mode;
-			}
-
-			for (let i = 1; i <= tempCount; i++) {
-				tempShot += FS_BoardShootoutShot({
-					'ShotCount':  JsonData.Shootout.Round <= JsonData.Shootout.Mode ? i : JsonData.Shootout.Round,
-					'ShotCountID': JsonData.Shootout.Round <= JsonData.Shootout.Mode ? 'ShootoutShot_Count_' + i : 'ShootoutShot_Count',
-					'Shot_Left_Hit': "d-none",
-					'Shot_Left_Past': "d-none",
-					'Shot_Left_Empty': "",
-					'Shot_Right_Hit': "d-none",
-					'Shot_Right_Past': "d-none",
-					'Shot_Right_Empty': ""
-				});
-			}
-
-			$("#root_boardShootout_1_3").html(FS_BoardShootout_1_3({
-				'TeamLeftShortName':  JsonData.Left.ShortName,
-				'TeamRightShortName': JsonData.Right.ShortName,
-				'Shot': tempShot
-			}));
-
-			$("#ShootoutTeamLeftLogo").css('background-image',"url('LogoTeamLocal/" + JsonData.Left.Logo + ".png')");
-			$("#ShootoutTeamRightLogo").css('background-image',"url('LogoTeamLocal/" + JsonData.Right.Logo + ".png')");
-			
+	function showBoardShootout(data, action) {
+		if (LocationIsStatic && data.dAction !== LocationStaticAction) return;
+		if (typeof FS_BoardShootout !== 'function' || typeof FS_BoardShootoutShot !== 'function') return;
+		$('#root_boardShootout').html(FS_BoardShootout({
+			TeamLeftShortName: data.Left.ShortName,
+			TeamRightShortName: data.Right.ShortName,
+			Shot: ''
+		}));
+		for (const side of ['Left', 'Right']) {
+			$('#ShootoutTeam' + side + 'Logo').css('background-image', "url('LogoTeamLocal/" + data[side].Logo + ".png')");
 		}
-
-		showBoardShootoutUpdate(JsonData,Action);
-
-		if (JsonData.dAction != 'UpdateBoardShootout') {
-			showBoardAnimation(Action);
-		}
+		showBoardShootoutUpdate(data);
 	}
-	function showBoardShootoutUpdate(JsonData,Action) {
-		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (debuging != false) {console.log('Action: ' + Action);};
 
-		console.log(JsonData);
-		let tempCountStart = 1;
-		let tempCountEnd = 1;
-		if (JsonData.Shootout.Round <= JsonData.Shootout.Mode) {
-			tempCountStart = 1;
-			tempCountEnd = JsonData.Shootout.Mode;
+	function showBoardShootoutUpdate(data) {
+		const board = document.getElementById('boardShootout');
+		if (!board || board.classList.contains('cl_boardOut')) return;
+		const series = data.Shootout;
+		const mode = Number(series.Mode) === 5 ? 5 : 3;
+		const round = Number(series.Round) || 1;
+		const extra = round > mode;
+		const columns = extra ? [round] : Array.from({length: mode}, (_, i) => i + 1);
+		// После основной серии остаётся одна колонка с номером текущей пары.
+		if (board.dataset.columns !== columns.join(',')) {
+			board.querySelectorAll('.ShootoutShot').forEach(node => node.remove());
+			const result = board.querySelector('.ShootoutResult');
+			for (const n of columns) {
+				result.insertAdjacentHTML('beforebegin', FS_BoardShootoutShot({
+					ShotCount: n, ShotCountID: extra ? 'ShootoutShot_Count' : 'ShootoutShot_Count_' + n,
+					Shot_Left_Hit: 'd-none', Shot_Left_Past: 'd-none', Shot_Left_Empty: '',
+					Shot_Right_Hit: 'd-none', Shot_Right_Past: 'd-none', Shot_Right_Empty: ''
+				}));
+			}
+			board.dataset.columns = columns.join(',');
 		}
-		else {
-			tempCountStart = JsonData.Shootout.Round;
-			tempCountEnd = JsonData.Shootout.Round;
-			document.getElementById('ShootoutShot_Count').textContent = JsonData.Shootout.Round;
-		}
-
-		for (let i = tempCountStart; i <= tempCountEnd; i++) {
-			let line = i-1;
-			console.log(i + " " + JsonData.Shootout.Left[line] + " " + JsonData.Shootout.Right[line]);
-			document.getElementById(`ShootoutShot_${i}_Left_Hit`).className = (JsonData.Shootout?.Left && JsonData.Shootout.Left[line] == 1) ? "" : "d-none";
-			document.getElementById(`ShootoutShot_${i}_Left_Past`).className = (JsonData.Shootout?.Left && JsonData.Shootout.Left[line] == 0) ? "" : "d-none";
-			document.getElementById(`ShootoutShot_${i}_Left_Empty`).className = JsonData.Shootout?.Left && JsonData.Shootout.Left[line] === undefined ? "" : "d-none";
-			document.getElementById(`ShootoutShot_${i}_Right_Hit`).className = (JsonData.Shootout?.Right && JsonData.Shootout.Right[line] == 1) ? "" : "d-none";
-			document.getElementById(`ShootoutShot_${i}_Right_Past`).className = (JsonData.Shootout?.Right && JsonData.Shootout.Right[line] == 0) ? "" : "d-none";
-			document.getElementById(`ShootoutShot_${i}_Right_Empty`).className = JsonData.Shootout?.Right && JsonData.Shootout.Right[line] === undefined ? "" : "d-none";
-		}
-		// 1. Обновляем счёт с накоплением (например, 4:4, 5:5, 6:6)
-        document.getElementById('Shootout_Result_Left').textContent = JsonData.Shootout.Result.Left;
-        document.getElementById('Shootout_Result_Right').textContent = JsonData.Shootout.Result.Right;
-		
-		
-		const shootoutWinnerLeft = document.getElementById('ShootoutWinnerLeft');
-		const shootoutWinnerRight = document.getElementById('ShootoutWinnerRight');
-		if (shootoutWinnerLeft) shootoutWinnerLeft.classList.add('d-none');
-		if (shootoutWinnerRight) shootoutWinnerRight.classList.add('d-none');
-
-		if (JsonData.Shootout.Finished && JsonData.Shootout.Winner === 'Left' && shootoutWinnerLeft) {
-			shootoutWinnerLeft.classList.remove('d-none');
-		}
-		else if (JsonData.Shootout.Finished && JsonData.Shootout.Winner === 'Right' && shootoutWinnerRight) {
-			shootoutWinnerRight.classList.remove('d-none');
-		}
-		/*Object.entries(JsonData.Value).forEach(([key, value]) => {
-			let LineNumber = Number(key)+1;
-			if (key != 'Result') {
-				let BoardIDHintLeft  = document.getElementById('ShootoutLayer' + LineNumber + '_Left_Hit');
-				let BoardIDPastLeft  = document.getElementById('ShootoutLayer' + LineNumber + '_Left_Past');
-				let BoardIDEmptyLeft = document.getElementById('ShootoutLayer' + LineNumber + '_Left_Empty');
-				let BoardIDHintRight  = document.getElementById('ShootoutLayer' + LineNumber + '_Right_Hit');
-				let BoardIDPastRight  = document.getElementById('ShootoutLayer' + LineNumber + '_Right_Past');
-				let BoardIDEmptyRight = document.getElementById('ShootoutLayer' + LineNumber + '_Right_Empty');
-				console.log('ShootoutLayer' + LineNumber + '_Left_Hit');
-				if (key > 0 && key < 16 && value['Left'] == 2) {
-					BoardIDHintLeft.classList.add("d-none");
-					BoardIDPastLeft.classList.remove("d-none");
-					BoardIDEmptyLeft.classList.add("d-none");
-				}
-				else if (key > 0 && key < 16 && value['Left'] == 1) {
-					BoardIDHintLeft.classList.remove("d-none");
-					BoardIDPastLeft.classList.add("d-none");
-					BoardIDEmptyLeft.classList.add("d-none");
-				}
-				else if (key > 0 && key < 16 && value['Left'] == 0) {
-					BoardIDHintLeft.classList.add("d-none");
-					BoardIDPastLeft.classList.add("d-none");
-					BoardIDEmptyLeft.classList.remove("d-none");
-				}
-				if (key > 0 && key < 16 && value['Right'] == 2) {
-					BoardIDHintRight.classList.add("d-none");
-					BoardIDPastRight.classList.remove("d-none");
-					BoardIDEmptyRight.classList.add("d-none");
-				}
-				else if (key > 0 && key < 16 && value['Right'] == 1) {
-					BoardIDHintRight.classList.remove("d-none");
-					BoardIDPastRight.classList.add("d-none");
-					BoardIDEmptyRight.classList.add("d-none");
-				}
-				else if (key > 0 && key < 16 && value['Right'] == 0) {
-					BoardIDHintRight.classList.add("d-none");
-					BoardIDPastRight.classList.add("d-none");
-					BoardIDEmptyRight.classList.remove("d-none");
+		for (const side of ['Left', 'Right']) {
+			for (const n of columns) {
+				const shot = series[side]?.[n - 1];
+				const state = shot == null ? 'Empty' : Number(shot) === 1 ? 'Hit' : 'Past';
+				for (const icon of ['Hit', 'Past', 'Empty']) {
+					board.querySelector('#ShootoutShot_' + n + '_' + side + '_' + icon).classList.toggle('d-none', icon !== state);
 				}
 			}
-		});*/
+			board.querySelector('#Shootout_Result_' + side).textContent = series.Result[side];
+			board.querySelector('#ShootoutWinner' + side).classList.toggle('d-none', !series.Finished || series.Winner !== side);
+		}
 	}
 	function showBoardEndPeriod(JsonData,Action) {
 		let NumberPeriod = JsonData.NumberPeriod ?? 1;
@@ -1308,7 +1220,6 @@ window.addEventListener("load", (event) => {
 		let PlayerLeft = JsonData.EventDB.PlayerLeft;
 		let PlayerRight = JsonData.EventDB.PlayerRight;
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 
 		if (CountLeft !== '' && CountRight !== '') {
 			if (debuging != false) {console.log('Action: ' + Action);};
@@ -1332,7 +1243,6 @@ window.addEventListener("load", (event) => {
 			if (PlayerRightLogo) {
 				PlayerRightLogo.style.backgroundImage = `url('LogoTeamLocal/${PlayerRight.Logo}.png')`;
 			}
-			showBoardAnimation(Action);
 		}
 		else {
 			if (debuging != false) {console.log('Action: ' + Action + ' FIX ERROR');};
@@ -1345,7 +1255,6 @@ window.addEventListener("load", (event) => {
 		let PlayerLeft = JsonData.EventDB.PlayerLeft;
 		let PlayerRight = JsonData.EventDB.PlayerRight;
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		
 
 		if (CountLeft !== '' && CountRight !== '') {
@@ -1366,7 +1275,6 @@ window.addEventListener("load", (event) => {
 			if (PlayerLeftLogo) {PlayerLeftLogo.style.backgroundImage = `url('LogoTeamLocal/${PlayerLeft.Logo}.png')`;}
 			const PlayerRightLogo = document.getElementById("PlayerRightLogo");
 			if (PlayerRightLogo) {PlayerRightLogo.style.backgroundImage = `url('LogoTeamLocal/${PlayerRight.Logo}.png')`;}
-			showBoardAnimation(Action);
 		}
 		else {
 			if (debuging != false) {console.log('Action: ' + Action + ' FIX ERROR');};
@@ -1379,7 +1287,6 @@ window.addEventListener("load", (event) => {
 		let PlayerLeft = JsonData.EventDB.PlayerLeft;
 		let PlayerRight = JsonData.EventDB.PlayerRight;
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		
 
 		if (CountLeft !== '' && CountRight !== '') {
@@ -1399,7 +1306,6 @@ window.addEventListener("load", (event) => {
 			if (PlayerLeftLogo) {PlayerLeftLogo.style.backgroundImage = `url('LogoTeamLocal/${PlayerLeft.Logo}.png')`;}
 			const PlayerRightLogo = document.getElementById("TeamRightLogo");
 			if (PlayerRightLogo) {PlayerRightLogo.style.backgroundImage = `url('LogoTeamLocal/${PlayerRight.Logo}.png')`;}
-			showBoardAnimation(Action);
 		}
 		else {
 			if (debuging != false) {console.log('Action: ' + Action + ' FIX ERROR');};
@@ -1407,7 +1313,6 @@ window.addEventListener("load", (event) => {
 	}
 	function showBoardPause(JsonData,Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (boardOpen[Action]) {return;}
 		if (debuging != false) {console.log('Action: ' + Action);};
 		
 		const element = document.getElementById('root_board' + Action);
@@ -1438,57 +1343,6 @@ window.addEventListener("load", (event) => {
 
 		Timer(JsonData.EventDB);
 
-		showBoardAnimation(Action);
-	}
-	function showBoardAnimation(Action) {
-		if (debuging != false) {console.log('Animation: Show board ' + Action + ' START');};
-		//$('#board' + Action).removeClass("cl_boardOut");
-		//$('#board' + Action).addClass("cl_boardIn");
-		const BoardID = document.getElementById('board' + Action);
-		BoardID.classList.remove("cl_boardOut");
-		if (window.location.hash.slice(1) == "static_animation") {
-			BoardID.classList.add("cl_boardStaticAnimation");
-		}
-		else {
-			BoardID.classList.remove("cl_boardStaticAnimation");
-		}
-		BoardID.classList.add("cl_boardIn");
-
-		BoardID.addEventListener('animationend', () => {
-			if (debuging != false) {console.log('Animation: Show board ' + Action + ' END');};
-			//BoardID.classList.remove("cl_boardStaticAnimation");
-			boardOpen[Action] = true;
-		}, {once: true});
-		if (LocationIsStatic) {
-			boardOpen[Action] = true;
-		}
-	}
-	function hideBoard(Action) {
-		if (boardOpen[Action]) {
-			if (debuging != false) {console.log('Animation: Hide board ' + Action + ' START');};
-			//$('#board' + Action ).removeClass("cl_boardIn");
-			//$('#board' + Action ).addClass("cl_boardOut");
-			const BoardID = document.getElementById('board' + Action);
-			BoardID.classList.remove("cl_boardIn");
-			if (window.location.hash.slice(1) == "static_animation") {
-				BoardID.classList.add("cl_boardStaticAnimation");
-			}
-			else {
-				BoardID.classList.remove("cl_boardStaticAnimation");
-			}
-			BoardID.classList.add("cl_boardOut");
-			
-			window.onanimationend = e => {
-				if (e.animationName === Action + 'AnimLastOut') {
-					if (debuging != false) {console.log('Animation: Hide board ' + Action + ' END');};
-					BoardID.remove();
-					boardOpen[Action] = false;
-				}
-			}
-			if (Action == 'Welcome') {
-				clearInterval(timerWelcome);
-			}
-		}
 	}
 	function currentTime() {
 		let now = new Date();
@@ -1515,7 +1369,7 @@ window.addEventListener("load", (event) => {
 	if (LocationIsStatic) {
 		if (LocationStaticAction == 'ShowBoardTimer') {
 			
-			showBoardTimer(null,'Timer');
+			requestBoard('Timer', null, showBoardTimer);
 		}
 	}
 });

@@ -39,6 +39,9 @@ const AdminApp = {
 			PlayerRightName: '',
 			ShootoutMode: 3,
 			ShootoutRound: 1,
+			shootoutResult: {Left: 0, Right: 0},
+			shootoutShots: {Left: [], Right: []},
+			shootoutError: '',
 		}
 	},
 	computed: {
@@ -139,16 +142,12 @@ const AdminApp = {
 			this.SendData('DeletePowerPlayHistory', item.Team, item.ID);
 		},
 		UpdateShootoutState(Shootout) {
-			if (!Shootout || typeof Shootout !== 'object') {
-				this.ShootoutMode = 3;
-				this.ShootoutRound = 1;
-				return;
-			}
-			const Mode = Number(Shootout['Mode']) === 5 ? 5 : 3;
-			const LeftCount = Array.isArray(Shootout['Left']) ? Shootout['Left'].length : 0;
-			const RightCount = Array.isArray(Shootout['Right']) ? Shootout['Right'].length : 0;
-			this.ShootoutMode = Mode;
-			this.ShootoutRound = Math.max(Number(Shootout['Round']) || 1, LeftCount, RightCount, 1);
+			this.shootoutError = '';
+			this.shootoutResult = Shootout?.Result || {Left: 0, Right: 0};
+			this.shootoutShots = {Left: Shootout?.Left || [], Right: Shootout?.Right || []};
+			this.ShootoutMode = Number(Shootout?.Mode) === 5 ? 5 : 3;
+			this.ShootoutRound = Math.max(Number(Shootout?.NextRound || Shootout?.Round) || 1,
+				this.shootoutShots.Left.length, this.shootoutShots.Right.length);
 		},
 		connectWebSocket() {
 			const ws = new WebSocket(WebSocketURL);
@@ -205,7 +204,8 @@ const AdminApp = {
 					this.Score = msg.EventDB.Score;
 					this.updateHistories(msg.EventDB);
 				}
-				if (msg.Shootout) this.UpdateShootoutState(msg.Shootout);
+				if (msg.dAction === 'ShootoutError') this.shootoutError = msg.Message;
+				if (msg.Shootout && (!msg.UID || msg.UID === this.EventUID)) this.UpdateShootoutState(msg.Shootout);
 			};
 			ws.onclose = () => {
 				this.connected = false;

@@ -15,7 +15,7 @@ SportInfoHK/SportInfoHK.php → FuncWorks
     ├─ UpdateHistoryVariables → Companion
     └─ dAction → клиенты пульта, комментатора и экрана
                        ↓
-html/TV.html → js/TVConfigure.js → js/TVMain.js
+html/TV.html → js/TVConfigure.js → js/BoardAnimationManager.js → js/TVMain.js
                        ↓
 html/templateDefault/MHL2024/ → template.js + template.css
 ```
@@ -32,8 +32,9 @@ html/templateDefault/MHL2024/ → template.js + template.css
 | Ввод гола | [GoalAdd.html](html/GoalAdd.html), [js/GoalAdd.js](html/js/GoalAdd.js), [css/GoalAdd.css](html/css/GoalAdd.css) | `openGoal`, `save`, `NewGoalEntry`, `SaveGoalDetails`, `editGoal` на пульте |
 | Истории и команды показа | [admin/Panel.html](html/admin/Panel.html), [admin/js/Panel.js](html/admin/js/Panel.js) | `SendData`, `EditPlayerHistory`, `UpdatePowerPlayHistory`, [API](docs/API.md) |
 | Триггеры | [admin/js/Trigger.js](html/admin/js/Trigger.js) | `NormalizeTriggers`, `WriteTriggerFile`, `SchedulerEvent` |
+| Буллиты | [Shootout.php](SportInfoHK/Shootout.php), `UpdateShootoutState` на пульте | `FuncWorks`, `showBoardShootoutUpdate`, `FS_BoardShootout`, [тест двух режимов](tests/shootout.php) |
 | Канал, шаблон и фон | [js/TVConfigure.js](html/js/TVConfigure.js), [TV.html](html/TV.html) | `Type`, `Template`, `Key`, `Static`, локальный `js/TypeList-local.js` |
-| Показ и снятие | [js/TVMain.js](html/js/TVMain.js) | `boardOpen`, `showBoardAnimation`, `hideBoard`, ID контейнера и имя завершающей анимации |
+| Показ и снятие | [js/TVMain.js](html/js/TVMain.js) | `requestBoard`, `boardOpen`, [BoardAnimationManager](html/js/BoardAnimationManager.js), `AnimLastIn` и `AnimLastOut` |
 | Верхние плашки | [template.js](html/templateDefault/MHL2024/template.js), [template.css](html/templateDefault/MHL2024/template.css) | `FS_BoardCount`, `FS_BoardGoalTop`, `showGoalTop`, `hideGoalTop`, [правила шаблона](docs/TEMPLATES.md) |
 
 ## Быстрый поиск
@@ -42,7 +43,7 @@ html/templateDefault/MHL2024/ → template.js + template.css
 
 ```powershell
 rg -n 'ShowGoalHistoryTop|ShowBoardGoalTop' html/admin/Panel.html SportInfoHK/SportInfoHK.php html/js/TVMain.js
-rg -n 'hideBoard|AnimLastOut' html/js/TVMain.js html/templateDefault/MHL2024/template.css
+rg -n 'transition\(|AnimLast(In|Out)' html/js/BoardAnimationManager.js html/templateDefault/MHL2024/template.css
 rg -n 'MHL-0[12]' TASKS.md ROADMAP.md
 ```
 

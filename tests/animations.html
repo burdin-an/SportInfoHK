@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Проверка переходов MHL2024</title>
+<link rel="stylesheet" href="../html/templateDefault/MHL2024/template.css">
+<script src="../html/js/BoardAnimationManager.js"></script>
+<script src="../html/templateDefault/MHL2024/template.js"></script>
+<body>
+<div id="stage" style="visibility:hidden"></div>
+<pre id="report" style="position:fixed;inset:0;overflow:auto;background:white;color:black">Проверка…</pre>
+<script>
+'use strict';
+const stage = document.getElementById('stage');
+const report = document.getElementById('report');
+const templates = [
+	FS_BoardWelcome, FS_BoardStart, FS_BoardJudges, FS_BoardCommentators,
+	FS_BoardTeamTrainer, FS_BoardPlayerEjection, FS_BoardPlayerGoal, FS_BoardPlayerTeam,
+	FS_BoardCount, FS_BoardGoal2, FS_BoardLogo1, FS_BoardTeamRoster, FS_BoardStart5Player,
+	FS_BoardEndPeriod, FS_BoardStartPeriod, FS_BoardTeamRoom, FS_BoardStart5LeftAndRight,
+	FS_BoardShootout, FS_BoardFinalResultBottom, FS_BoardPause
+];
+const historyByName = new Map();
+const manager = new BoardAnimationManager((name, state) => {
+	if (!historyByName.has(name)) historyByName.set(name, []);
+	historyByName.get(name).push(state);
+});
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+function check(value, message) {
+	if (!value) throw Error(message);
+}
+function render(template) {
+	const root = document.createElement('div');
+	root.innerHTML = template({Shot: FS_BoardShootoutShot({})});
+	return stage.appendChild(root.firstElementChild);
+}
+function audit(name, direction) {
+	const element = document.getElementById('board' + name);
+	const layers = element.getAnimations({subtree: true})
+		.filter(a => !a.effect.target.closest('[data-board-effect]'))
+		.map(a => ({name: a.animationName, end: a.effect.getComputedTiming().endTime}))
+		.filter(a => Number.isFinite(a.end));
+	const last = Math.max(...layers.map(a => a.end));
+	const marker = name + 'AnimLast' + direction;
+	check(layers.some(a => a.name === marker && a.end === last), marker + ' не завершает переход');
+	return Math.round(last);
+}
+async function test() {
+	const times = new Map();
+	for (const template of templates) {
+		const name = template.name.slice('FS_Board'.length);
+		manager.show(name, () => render(template));
+		check(manager.state(name) === 'OPENING', name + ' пропустил вход');
+		times.set(name, audit(name, 'In'));
+	}
+	await wait(1850);
+	report.textContent = 'Титр, вход и выход в мс\n';
+	for (const [name, duration] of times) {
+		check(manager.state(name) === 'OPEN', name + ' не открыт');
+		manager.hide(name);
+		check(manager.state(name) === 'CLOSING', name + ' пропустил выход');
+		report.textContent += name + '  ' + duration + ' / ' + audit(name, 'Out') + '\n';
+	}
+	await wait(1800);
+	for (const name of times.keys()) {
+		check(historyByName.get(name).join() === 'OPENING,OPEN,CLOSING,CLOSED', name + ' нарушен порядок');
+	}
+	check(!stage.childElementCount, 'Остались титры');
+
+	// Снятие при входе, повторный показ при выходе, отмена и замена команды.
+	manager.show('TeamRoom', () => render(FS_BoardTeamRoom));
+	manager.hide('TeamRoom');
+	manager.hide('TeamRoom');
+	await wait(1550);
+	check(manager.state('TeamRoom') === 'CLOSING', 'Потеряно снятие');
+	const unexpected = () => { throw Error('Устаревший показ'); };
+	manager.show('TeamRoom', unexpected);
+	manager.hide('TeamRoom');
+	manager.show('TeamRoom', unexpected);
+	manager.show('TeamRoom', () => render(FS_BoardTeamRoom));
+	await wait(2200);
+	check(manager.state('TeamRoom') === 'OPEN' && stage.childElementCount === 1, 'Повторный показ');
+	manager.hide('TeamRoom');
+	manager.show('TeamRoom', unexpected);
+	manager.clear();
+	check(!stage.childElementCount && manager.state('TeamRoom') === 'CLOSED', 'Очистка');
+
+	// Неизвестное имя, отмена CSS и отсутствие анимации выхода.
+	manager.show('Test', () => render(FS_BoardTeamRoom));
+	for (const a of stage.getAnimations({subtree: true})) a.cancel();
+	await wait(80);
+	check(manager.state('Test') === 'OPEN', 'Отмена анимации без маркера');
+	stage.firstElementChild.className = '';
+	manager.hide('Test');
+	check(manager.state('Test') === 'CLOSED', 'Выход без анимации');
+	report.textContent += 'OK';
+}
+test().catch(error => { manager.clear(); report.textContent += '\nОШИБКА ' + error.stack; });
+</script>
+</body>
+</html>

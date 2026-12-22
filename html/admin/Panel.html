@@ -348,14 +348,15 @@
 				</div>
 				<div class="row">
 					<div class="col text-center pb-3">
-						<h4 class="text-center">Буллиты</h4>
+						<h4 class="text-center">Буллиты · {{ shootoutResult.Left }} : {{ shootoutResult.Right }}</h4>
+						<div v-if="shootoutError" class="alert alert-danger" role="alert">{{ shootoutError }}</div>
 					</div>
 				</div>
 				<div class="row">
 					<div class="col text-center pb-3">
 						Количество буллитов:<br>
-						<button @click="ShootoutMode=3; SendData('SetShootoutMode', '', 3)" :class="['btn', 'btn-lg', 'me-2', ShootoutMode == 3 ? 'btn-success' : 'btn-outline-success']" type="button">3</button>
-						<button @click="ShootoutMode=5; SendData('SetShootoutMode', '', 5)" :class="['btn', 'btn-lg', 'me-2', ShootoutMode == 5 ? 'btn-success' : 'btn-outline-success']" type="button">5</button>
+						<button @click="SendData('SetShootoutMode', '', 3)" :class="['btn', 'btn-lg', 'me-2', ShootoutMode == 3 ? 'btn-success' : 'btn-outline-success']" type="button">3</button>
+						<button @click="SendData('SetShootoutMode', '', 5)" :class="['btn', 'btn-lg', 'me-2', ShootoutMode == 5 ? 'btn-success' : 'btn-outline-success']" type="button">5</button>
 					</div>
 					<div class="col text-center pb-3">
 						Серия буллитов:<br>
@@ -376,6 +377,7 @@
 						Левая команда
 					</div>
 					<div v-for="shot in ShootoutColumnCount" :key="'shootout-left-' + shot" class="col text-center pb-1">
+						<div>{{ shootoutShots.Left[shot - 1] == null ? '—' : Number(shootoutShots.Left[shot - 1]) === 1 ? 'Гол' : 'Мимо' }}</div>
 						<button @click="SendData('ShowBoardShootoutUpdate','Left', shot + '-0')" class="btn btn-sm btn-info me-1" type="button"><i class="fa-solid fa-minus"></i></button>
 						<button @click="SendData('ShowBoardShootoutUpdate','Left', shot + '-1')" class="btn btn-sm btn-success me-1" type="button"><i class="fa-solid fa-check"></i></button>
 						<button @click="SendData('ShowBoardShootoutUpdate','Left', shot + '-2')" class="btn btn-sm btn-danger" type="button"><i class="fa-solid fa-xmark fa-lg"></i></button>
@@ -391,6 +393,7 @@
 						Правая команда
 					</div>
 					<div v-for="shot in ShootoutColumnCount" :key="'shootout-right-' + shot" class="col text-center pb-3">
+						<div>{{ shootoutShots.Right[shot - 1] == null ? '—' : Number(shootoutShots.Right[shot - 1]) === 1 ? 'Гол' : 'Мимо' }}</div>
 						<button @click="SendData('ShowBoardShootoutUpdate','Right', shot + '-0')" class="btn btn-sm btn-info me-1" type="button"><i class="fa-solid fa-minus"></i></button>
 						<button @click="SendData('ShowBoardShootoutUpdate','Right', shot + '-1')" class="btn btn-sm btn-success me-1" type="button"><i class="fa-solid fa-check"></i></button>
 						<button @click="SendData('ShowBoardShootoutUpdate','Right', shot + '-2')" class="btn btn-sm btn-danger" type="button"><i class="fa-solid fa-xmark fa-lg"></i></button>

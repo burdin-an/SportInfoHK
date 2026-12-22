@@ -18,6 +18,7 @@ setlocale(LC_CTYPE, 'ru_RU.UTF-8');
 error_reporting(E_ALL ^ E_WARNING);
 
 require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/Shootout.php';
 use Workerman\Worker;
 use Workerman\Lib\Timer;
 
@@ -508,6 +509,8 @@ function ReadDBEvent($EventUID  = false) {
 		if ($ini["PrintConsoleInfo"] == "y") {echo "База актуальной версии!\n";}
 		$EventDB = $tempEventDB;
 		$EventDB['ScoreMode'] ??= 'auto';
+		$EventDB['Shootout'] ??= $EventDBDefault['Shootout'];
+		RecalculateShootout($EventDB['Shootout']);
 		$EventDB['GoalHistory'] ??= [];
 		$EventDB['GoalLastID'] ??= max(array_column($EventDB['GoalHistory'], 'ID') ?: [0]);
 		$EventDB['PowerPlayHistory'] ??= [];
@@ -2416,47 +2419,22 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				// Буллиты
+				case $action === "SetShootoutMode":
 				case $action === "ShowBoardShootoutUpdate":
 				case $action === "ShowBoardShootout":
-					$tempSOScoreLeft  = count(array_filter($EventDB['Shootout']['Left']));
-					$tempSOScoreRight = count(array_filter($EventDB['Shootout']['Right']));
-					$EventDB['Shootout']["Result"]['Left'] = $tempSOScoreLeft;
-					$EventDB['Shootout']["Result"]['Right'] = $tempSOScoreRight;
-
-					$tempSOCountLeft  = count($EventDB['Shootout']['Left']);
-					$tempSOCountRight = count($EventDB['Shootout']['Right']);
-
-					
-					$EventDB['Shootout']['isPrimary'] = $tempSOCountLeft <= $EventDB['Shootout']['Mode'] && $tempSOCountRight <= $EventDB['Shootout']['Mode'];
-					$EventDB['Shootout']['Winner'] = null;
-					$EventDB['Shootout']['Finished'] = 0;
-					//Основная серия булитов
-					if ($EventDB['Shootout']['isPrimary']) {
-						$EventDB['Shootout']['Round'] = max($tempSOCountLeft,$tempSOCountRight,1);
-						$tempSORemainingLeft  = $EventDB['Shootout']['Mode'] - $tempSOCountLeft;
-						$tempSORemainingRight = $EventDB['Shootout']['Mode'] - $tempSOCountRight;
-						if ($tempSOScoreLeft > $tempSOScoreRight - $tempSORemainingRight) {
-							$EventDB['Shootout']['Winner'] = 'Left';
-							$EventDB['Shootout']['Finished'] = 1;
-						}
-						elseif ($tempSOScoreRight > $tempSOScoreLeft - $tempSORemainingLeft) {
-							$EventDB['Shootout']['Winner'] = 'Right';
-							$EventDB['Shootout']['Finished'] = 1;
-						}
-						elseif ($tempSOCountLeft === $EventDB['Shootout']['Mode'] && $tempSOCountRight === $EventDB['Shootout']['Mode']) {
-							//$EventDB['Shootout']['Winner'] = ;
-							//$EventDB['Shootout']['Finished'] = 0;
-						}
+					if (isset($dataJson['EventUID']) && $dataJson['EventUID'] !== ($EventDB['UID'] ?? null)) return;
+					if ($action !== 'ShowBoardShootout' && !empty($EventDB['GameOverTemp']) && !empty($EventDB['GameOver'])) {
+						$connection->send(json_encode(['dAction' => 'ShootoutError', 'Message' => 'Матч завершён.']));
+						return;
 					}
-					else {
-						$EventDB['Shootout']['Round'] = max($tempSOCountLeft,$tempSOCountRight,1);
-						if ($tempSOCountLeft === $tempSOCountRight && $tempSOScoreLeft !== $tempSOScoreRight) {
-							$EventDB['Shootout']['Winner'] = ($tempSOScoreLeft > $tempSOScoreRight) ? 'Left' : 'Right';
-							$EventDB['Shootout']['Finished'] = 4;
-						}
+					$series = $EventDB['Shootout'] ?? ['Mode' => 3, 'Left' => [], 'Right' => []];
+					$error = ApplyShootoutCommand($series, $action, $requestedTeam, $dataJson['Value'] ?? null);
+					if ($error !== null) {
+						$connection->send(json_encode(['dAction' => 'ShootoutError', 'Message' => $error]));
+						return;
 					}
-
-
+					$EventDB['Shootout'] = $series;
+					if ($action === 'SetShootoutMode') $action = 'ShowBoardShootoutUpdate';
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => $action,
@@ -2469,7 +2447,8 @@ function FuncWorks($data, $connection) {
 							"Logo"      => $EventDB['PlayerRight']['Logo'],
 							"ShortName" => $EventDB['PlayerRight']['ShortName']
 						],
-						"Shootout"  => $EventDB['Shootout']
+						"UID"       => $EventDB['UID'],
+						"Shootout"  => $series
 					];
 					break;
 
