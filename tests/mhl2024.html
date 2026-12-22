@@ -24,6 +24,7 @@ window.WebSocket = class { constructor() { socket = this; } };
 	<div id="root_boardPlayerTeam"></div>
 	<div id="root_boardPlayerGoal"></div>
 	<div id="root_boardPlayerEjection"></div>
+	<div id="root_boardShootout"></div>
 </div>
 <pre id="report" style="position:fixed;bottom:0;background:white;color:black;z-index:9999">Проверка…</pre>
 <script>
@@ -148,6 +149,51 @@ async function test() {
 	check(position() === initial, 'Сдвиг при снятии счёта');
 	send('Clear');
 	check(!find('#boardGoalTop'), 'Очистка');
+	for (const mode of [3, 5]) {
+		const series = {Mode: mode, Round: mode, Result: {Left: 0, Right: 0},
+			Left: Array(mode).fill(0), Right: Array(mode).fill(0)};
+		const data = {UID: 'demo', Left: match.PlayerLeft, Right: match.PlayerRight, Shootout: series};
+		const update = () => send('ShowBoardShootoutUpdate', data);
+		const columns = () => document.querySelectorAll('#boardShootout [data-round]');
+		const winner = () => find('#boardShootout [data-field="winner"]:not([hidden])');
+		update();
+		check(!find('#boardShootout'), 'Обновление открыло скрытую таблицу');
+		send('ShowBoardShootout', data);
+		await wait(1100);
+		check(boardOpen.Shootout && columns().length === mode, 'Основная серия ' + mode);
+		const cell = columns()[0];
+		const root = find('#boardShootout');
+		// Перенос итога не должен менять место вставки попыток.
+		root.prepend(root.querySelector('.ShootoutResult'));
+		for (const n of [mode + 1, mode + 2]) {
+			series.Round = n;
+			series.Right.push(0);
+			update();
+			check(columns().length === 1 && columns()[0] === cell && Number(cell.dataset.round) === n, 'Одна дополнительная пара');
+			check(cell.querySelector('[data-side="Left"]').dataset.state === 'empty', 'Сброс состояния пары');
+			check(!cell.getAnimations({subtree: true}).some(a => a.playState === 'running'), 'Повторный вход колонки');
+			series.Left.push(0);
+			update();
+		}
+		series.Left[mode + 1] = series.Result.Left = 1;
+		series.Winner = 'Left';
+		series.Finished = 4;
+		update();
+		check(winner()?.dataset.side === 'Left', 'Отметка победителя');
+		send('HideShootout');
+		send('ShowBoardShootout', data);
+		series.Left[mode + 1] = series.Result.Left = 0;
+		series.Winner = null;
+		series.Finished = 0;
+		update();
+		await wait(1750);
+		check(boardOpen.Shootout && !winner() && find('#boardShootout [data-field="result"][data-side="Left"]').textContent === '0',
+			'Исправление во время выхода');
+		check(columns()[0].querySelector('[data-side="Left"]').dataset.state === 'miss', 'Устаревшая попытка');
+		send('HideShootout');
+		await wait(750);
+		check(!find('#boardShootout'), 'Снятие буллитов');
+	}
 	report.textContent = 'OK';
 }
 window.addEventListener('load', () => test().catch(error => { report.textContent = 'ОШИБКА ' + error.stack; }));

@@ -30,7 +30,7 @@ function check(value, message) {
 }
 function render(template) {
 	const root = document.createElement('div');
-	root.innerHTML = template({Shot: FS_BoardShootoutShot({}), Side: 'Right', Number: 9, FullName: 'Test', Time: '12:34', Assists: []});
+	root.innerHTML = template({Shot: FS_BoardShootoutShot({Round: 1}), Side: 'Right', Number: 9, FullName: 'Test', Time: '12:34', Assists: []});
 	return stage.appendChild(root.firstElementChild);
 }
 function audit(name, direction) {

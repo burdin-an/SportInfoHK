@@ -42,6 +42,8 @@ const AdminApp = {
 			shootoutResult: {Left: 0, Right: 0},
 			shootoutShots: {Left: [], Right: []},
 			shootoutError: '',
+			shotPending: false,
+			series: {},
 		}
 	},
 	computed: {
@@ -75,6 +77,24 @@ const AdminApp = {
 				return {...item, teamName: team?.name, player, assists};
 			});
 		},
+		shootoutPair() {
+			return this.series.CurrentPair ?? 1;
+		},
+		shootoutFirst() {
+			return this.series.First || 'Left';
+		},
+		nextShooter() {
+			if (this.series.Winner || this.series.NeedsReview) return null;
+			return this.series.NextSide ?? this.shootoutFirst;
+		},
+		lastShot() {
+			const left = this.series.Taken?.Left ?? this.shootoutShots.Left.length;
+			const right = this.series.Taken?.Right ?? this.shootoutShots.Right.length;
+			const pair = Math.max(left, right);
+			if (!pair) return null;
+			const second = this.shootoutFirst === 'Left' ? 'Right' : 'Left';
+			return {pair, side: left === right ? second : left > right ? 'Left' : 'Right'};
+		},
 		ShootoutColumnCount() {
 			return Math.max(this.ShootoutMode, this.ShootoutRound);
 		}
@@ -83,6 +103,10 @@ const AdminApp = {
 		formatTime(min, sec) {
 			if (!(min >= 0 && sec >= 0)) return '—';
 			return [min, sec].map(n => String(n).padStart(2, '0')).join(':');
+		},
+		openShootout() {
+			this.$refs.shootoutDialog.showModal();
+			this.scrollToShot();
 		},
 		openHistory(goals) {
 			this.showingGoals = goals;
@@ -141,13 +165,41 @@ const AdminApp = {
 			this.penaltyError = '';
 			this.SendData('DeletePowerPlayHistory', item.Team, item.ID);
 		},
+		shootoutName(side) {
+			return this['Player' + side]?.ShortName || (side === 'Left' ? 'Хозяева' : 'Гости');
+		},
+		isNextShot(side, pair) {
+			return side === this.nextShooter && pair === this.shootoutPair;
+		},
+		recordShot(side, pair, code) {
+			if (this.shotPending || !this.connected || !side) return;
+			const current = this.isNextShot(side, pair);
+			if (this.shootoutShots[side][pair - 1] == null && (!current || !code)) return;
+			if (!this.SendData('ShowBoardShootoutUpdate', side, pair + '-' + code)) return;
+			this.shotPending = true;
+		},
+		undoShot() {
+			const shot = this.lastShot;
+			if (shot) this.recordShot(shot.side, shot.pair, 0);
+		},
+		scrollToShot() {
+			this.$nextTick(() => {
+				if (!this.$refs.shootoutDialog?.open) return;
+				const cell = this.$refs.shootoutGrid?.querySelector('[aria-current="step"]');
+				cell?.scrollIntoView({block: 'nearest', inline: 'center'});
+			});
+		},
 		UpdateShootoutState(Shootout) {
+			const wasPending = this.shotPending;
+			this.shotPending = false;
+			this.series = Shootout || {};
 			this.shootoutError = '';
 			this.shootoutResult = Shootout?.Result || {Left: 0, Right: 0};
 			this.shootoutShots = {Left: Shootout?.Left || [], Right: Shootout?.Right || []};
 			this.ShootoutMode = Number(Shootout?.Mode) === 5 ? 5 : 3;
 			this.ShootoutRound = Math.max(Number(Shootout?.NextRound || Shootout?.Round) || 1,
 				this.shootoutShots.Left.length, this.shootoutShots.Right.length);
+			if (wasPending) this.scrollToShot();
 		},
 		connectWebSocket() {
 			const ws = new WebSocket(WebSocketURL);
@@ -204,11 +256,15 @@ const AdminApp = {
 					this.Score = msg.EventDB.Score;
 					this.updateHistories(msg.EventDB);
 				}
-				if (msg.dAction === 'ShootoutError') this.shootoutError = msg.Message;
+				if (msg.dAction === 'ShootoutError') {
+					this.shotPending = false;
+					this.shootoutError = msg.Message;
+				}
 				if (msg.Shootout && (!msg.UID || msg.UID === this.EventUID)) this.UpdateShootoutState(msg.Shootout);
 			};
 			ws.onclose = () => {
 				this.connected = false;
+				this.shotPending = false;
 				this.goalSaving = false;
 				this.ScoreMode = null;
 				this.reconnectTimer = setTimeout(() => this.connectWebSocket(), 1000);
@@ -226,6 +282,7 @@ const AdminApp = {
 				TeamPosition: TeamPosition || 'Right',
 				EventUID: this.EventUID,
 			}));
+			return true;
 		}
 	},
 	mounted() {

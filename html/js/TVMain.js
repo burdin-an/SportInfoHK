@@ -181,6 +181,7 @@ window.addEventListener("load", (event) => {
 	let pendingEjection = null;
 	let pendingGoal = null;
 	let pendingGoalTop = null;
+	let shootoutSnapshot = null;
 
 	function htmlText(value) {
 		const span = document.createElement('span');
@@ -257,7 +258,11 @@ window.addEventListener("load", (event) => {
 				if (debuging != false) {console.log('WebSocket empty messages');};
 				return false;
 			}
-			//Обновить табло
+			if (Action === 'ChangeCurrentEvent') {
+				shootoutSnapshot = null;
+				animations.hide('Shootout');
+				return;
+			}
 			if (Action == 'UpdateScore' && (mounted('Count') || mounted('Timer') || mounted('Pause'))) {
 				//showBoardPause('Pause');
 				//console.log(JsonData.EventDB);
@@ -429,14 +434,22 @@ window.addEventListener("load", (event) => {
 					case Action === 'ShowBoardPullGoalie':
 						showBoardPullGoalie(JsonData, 'PullGoalie');
 						break;
-					//Показать: Послематчевые буллиты от 1 до 3 бросков
 					case Action === 'ShowBoardShootout':
-						if (mounted('Shootout')) showBoardShootoutUpdate(JsonData);
-						requestBoard('Shootout', JsonData, showBoardShootout);
-						break;
-					//Обновить: Послематчевые буллиты
 					case Action === 'ShowBoardShootoutUpdate':
-						showBoardShootoutUpdate(JsonData);
+						if (LocationIsStatic && LocationStaticAction !== 'ShowBoardShootout') break;
+						if (Action === 'ShowBoardShootout') {
+							shootoutSnapshot = JsonData;
+							// При отложенном открытии читаем последний снимок, включая правки во время выхода.
+							const state = animations.state('Shootout');
+							animations.show('Shootout', () => showBoardShootout(shootoutSnapshot));
+							if (state === 'CLOSED') break;
+						} else {
+							if (!shootoutSnapshot || JsonData.UID !== shootoutSnapshot.UID) break;
+							shootoutSnapshot = {...shootoutSnapshot, ...JsonData};
+						}
+						if (mounted('Shootout') && animations.state('Shootout') !== 'CLOSING') {
+							showBoardShootoutUpdate(shootoutSnapshot);
+						}
 						break;
 					//Показать: Перерыв
 					case Action === 'ShowBoardPause':
@@ -1216,53 +1229,67 @@ window.addEventListener("load", (event) => {
 			PlayerLeftLogo.style.backgroundImage = `url('LogoTeamLocal/${JsonData.Team.Logo}.png')`;
 		}
 	}
-	function showBoardShootout(data, action) {
-		if (LocationIsStatic && data.dAction !== LocationStaticAction) return;
-		if (typeof FS_BoardShootout !== 'function' || typeof FS_BoardShootoutShot !== 'function') return;
-		$('#root_boardShootout').html(FS_BoardShootout({
-			TeamLeftShortName: data.Left.ShortName,
-			TeamRightShortName: data.Right.ShortName,
+	function showBoardShootout(data) {
+		const root = document.getElementById('root_boardShootout');
+		if (!data || !root || typeof FS_BoardShootout !== 'function' || typeof FS_BoardShootoutShot !== 'function') return;
+		root.innerHTML = FS_BoardShootout({
+			TeamLeftShortName: htmlText(data.Left.ShortName),
+			TeamRightShortName: htmlText(data.Right.ShortName),
 			Shot: ''
-		}));
-		for (const side of ['Left', 'Right']) {
-			$('#ShootoutTeam' + side + 'Logo').css('background-image', "url('LogoTeamLocal/" + data[side].Logo + ".png')");
-		}
+		});
 		showBoardShootoutUpdate(data);
+		return root.querySelector('#boardShootout');
 	}
 
 	function showBoardShootoutUpdate(data) {
 		const board = document.getElementById('boardShootout');
-		if (!board || board.classList.contains('cl_boardOut')) return;
+		if (!board) return;
 		const series = data.Shootout;
 		const mode = Number(series.Mode) === 5 ? 5 : 3;
 		const round = Number(series.Round) || 1;
-		const extra = round > mode;
-		const columns = extra ? [round] : Array.from({length: mode}, (_, i) => i + 1);
-		// После основной серии остаётся одна колонка с номером текущей пары.
-		if (board.dataset.columns !== columns.join(',')) {
-			board.querySelectorAll('.ShootoutShot').forEach(node => node.remove());
-			const result = board.querySelector('.ShootoutResult');
-			for (const n of columns) {
-				result.insertAdjacentHTML('beforebegin', FS_BoardShootoutShot({
-					ShotCount: n, ShotCountID: extra ? 'ShootoutShot_Count' : 'ShootoutShot_Count_' + n,
-					Shot_Left_Hit: 'd-none', Shot_Left_Past: 'd-none', Shot_Left_Empty: '',
-					Shot_Right_Hit: 'd-none', Shot_Right_Past: 'd-none', Shot_Right_Empty: ''
-				}));
-			}
-			board.dataset.columns = columns.join(',');
-		}
-		for (const side of ['Left', 'Right']) {
-			for (const n of columns) {
-				const shot = series[side]?.[n - 1];
-				const state = shot == null ? 'Empty' : Number(shot) === 1 ? 'Hit' : 'Past';
-				for (const icon of ['Hit', 'Past', 'Empty']) {
-					board.querySelector('#ShootoutShot_' + n + '_' + side + '_' + icon).classList.toggle('d-none', icon !== state);
+		const columns = round > mode ? [round] : Array.from({length: mode}, (_, i) => i + 1);
+		const sides = ['Left', 'Right'];
+		const shotState = (side, number) => {
+			if (number > series.Taken?.[side]) return 'empty';
+			const value = series[side]?.[number - 1];
+			return value == null ? 'empty' : Number(value) === 1 ? 'goal' : 'miss';
+		};
+		const setText = (node, value) => {
+			if (node.textContent !== String(value)) node.textContent = value;
+		};
+		// Место пары постоянно. При переходе 4 → 5 меняются только номер и состояния.
+		for (const slot of board.querySelectorAll('[data-field="shots"]')) {
+			const cells = [...slot.children];
+			for (const unused of cells.slice(columns.length)) unused.remove();
+			columns.forEach((number, i) => {
+				let cell = cells[i];
+				if (!cell) {
+					slot.insertAdjacentHTML('beforeend', FS_BoardShootoutShot({Round: number, Side: slot.dataset.side}));
+					cell = slot.lastElementChild;
+					if (board.classList.contains('cl_boardIn')) cell.dataset.added = '';
 				}
+				cell.dataset.round = number;
+				for (const label of cell.querySelectorAll('[data-field="round"]')) setText(label, number);
+				for (const item of cell.querySelectorAll('[data-side]')) {
+					const state = shotState(item.dataset.side, number);
+					if (item.dataset.state !== state) item.dataset.state = state;
+				}
+			});
+		}
+		for (const side of sides) {
+			const field = name => board.querySelectorAll(`[data-field="${name}"][data-side="${side}"]`);
+			for (const node of field('teamName')) setText(node, data[side].ShortName);
+			for (const node of field('teamLogo')) {
+				const logo = data[side].Logo || '';
+				if (node.dataset.logo === logo) continue;
+				node.dataset.logo = logo;
+				node.style.backgroundImage = logo ? 'url("LogoTeamLocal/' + encodeURIComponent(logo) + '.png")' : '';
 			}
-			board.querySelector('#Shootout_Result_' + side).textContent = series.Result[side];
-			board.querySelector('#ShootoutWinner' + side).classList.toggle('d-none', !series.Finished || series.Winner !== side);
+			for (const node of field('result')) setText(node, series.Result[side]);
+			for (const node of field('winner')) node.hidden = !series.Finished || series.Winner !== side;
 		}
 	}
+
 	function showBoardEndPeriod(JsonData,Action) {
 		let NumberPeriod = JsonData.NumberPeriod ?? 1;
 		let CountLeft = JsonData.EventDB.CountFixPeriod[NumberPeriod]?.Left ?? '';

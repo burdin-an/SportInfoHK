@@ -23,7 +23,8 @@
 	<link type="text/css" charset="utf-8" rel="stylesheet" href="/css/mainAdmin.css" />
 	<style>
 		#historyDialog { width: min(96vw, 64rem); max-height: 90vh; overscroll-behavior: contain; }
-		#historyDialog::backdrop { background: rgba(0, 0, 0, .5); }
+		#shootoutDialog { width: min(96vw, 72rem); max-height: 90vh; overscroll-behavior: contain; }
+		#historyDialog::backdrop, #shootoutDialog::backdrop { background: rgba(0, 0, 0, .5); }
 	</style>
     <script type="text/javascript" charset="utf-8" src="/js/bootstrap.bundle.min.js"></script>
 	<script type="text/javascript" charset="utf-8" src="/js/vue.global.prod.js"></script>
@@ -145,13 +146,15 @@
 						<button :disabled="ScoreMode !== 'manual'" @click="SendData('PeriodMinus')" class="btn btn-lg btn-warning" type="button">-1</button>
 					</div>
 				</div>
-				<div v-if="EventUID" class="text-center mb-3">
+				<div v-if="EventUID" class="d-flex flex-wrap justify-content-center gap-2 mb-3">
 					<button type="button" class="btn btn-lg btn-primary" aria-haspopup="dialog"
 						aria-controls="historyDialog" @click="openHistory(false)">Удаления</button>
-					<button type="button" class="btn btn-lg btn-primary ms-2" aria-haspopup="dialog"
+					<button type="button" class="btn btn-lg btn-primary" aria-haspopup="dialog"
 						aria-controls="historyDialog" @click="openHistory(true)">Голы
 						<span v-if="pendingGoals" class="badge bg-warning text-dark" title="Черновики">{{ pendingGoals }}</span>
 					</button>
+					<button type="button" class="btn btn-lg btn-primary" aria-haspopup="dialog"
+						aria-controls="shootoutDialog" @click="openShootout">Буллиты</button>
 				</div>
 				<dialog v-if="EventUID" :key="EventUID" id="historyDialog" ref="historyDialog"
 					:style="showingGoals ? {width: 'min(96vw, 78rem)'} : {}" class="border-0 rounded shadow p-0" aria-labelledby="historyDialogTitle">
@@ -272,6 +275,82 @@
 						</div>
 					</div>
 				</dialog>
+				<dialog v-if="EventUID" :key="'shootout-' + EventUID" id="shootoutDialog" ref="shootoutDialog"
+					class="border-0 rounded shadow p-0" aria-labelledby="shootoutDialogTitle">
+					<div class="d-flex align-items-center justify-content-between border-bottom p-3 sticky-top bg-white">
+						<h2 id="shootoutDialogTitle" class="h4 mb-0">Буллиты · {{ shootoutResult.Left }} : {{ shootoutResult.Right }}</h2>
+						<button type="button" class="btn-close" aria-label="Закрыть" autofocus @click="$refs.shootoutDialog.close()"></button>
+					</div>
+					<section class="p-3" aria-label="Управление буллитами">
+						<div v-if="shootoutError" class="alert alert-danger" role="alert">{{ shootoutError }}</div>
+						<div class="d-flex flex-wrap gap-3 align-items-end justify-content-between">
+							<div>
+								<div class="mb-1">Основная серия</div>
+								<div class="btn-group">
+									<button v-for="mode in [3,5]" :key="mode" type="button" :disabled="!connected"
+										:class="['btn', ShootoutMode === mode ? 'btn-primary' : 'btn-outline-primary']"
+										@click="SendData('SetShootoutMode', '', mode)">{{ mode }}</button>
+								</div>
+							</div>
+							<div>
+								<div class="mb-1">Начинает серию</div>
+								<div class="btn-group">
+									<button v-for="side in ['Left','Right']" :key="side" type="button"
+										:disabled="!connected || shootoutShots.Left.length > 0 || shootoutShots.Right.length > 0"
+										:class="['btn', shootoutFirst === side ? 'btn-primary' : 'btn-outline-primary']"
+										@click="SendData('SetShootoutFirst', side)">{{ shootoutName(side) }}</button>
+								</div>
+							</div>
+							<div class="d-flex gap-2">
+								<button @click="SendData('ShowBoardShootout')" class="btn btn-danger" type="button">Показать</button>
+								<button @click="SendData('HideShootout')" class="btn btn-success" type="button">Скрыть</button>
+							</div>
+						</div>
+						<div class="d-flex flex-wrap gap-3 align-items-center my-3" aria-live="polite">
+							<strong>Пара № {{ shootoutPair }} {{ shootoutPair > ShootoutMode ? '· дополнительная' : '' }}</strong>
+							<div v-if="series.Winner" class="alert alert-success mb-0 py-2" role="status">
+								<strong>Победитель серии — {{ shootoutName(series.Winner) }}</strong>
+								· {{ shootoutResult.Left }} : {{ shootoutResult.Right }}
+								· {{ shootoutPair > ShootoutMode ? 'Дополнительная пара' : shootoutPair < ShootoutMode || series.Taken?.Left !== series.Taken?.Right ? 'Досрочная победа' : 'Основная серия' }}
+							</div>
+							<strong v-else-if="nextShooter">Бросает {{ shootoutName(nextShooter) }}</strong>
+							<button type="button" class="btn btn-success" :disabled="!connected || shotPending || !nextShooter"
+								@click="recordShot(nextShooter, shootoutPair, 1)">Гол</button>
+							<button type="button" class="btn btn-danger" :disabled="!connected || shotPending || !nextShooter"
+								@click="recordShot(nextShooter, shootoutPair, 2)">Мимо</button>
+							<button type="button" class="btn btn-outline-secondary" :disabled="!connected || shotPending || !lastShot"
+								@click="undoShot">Назад</button>
+						</div>
+						<div v-if="series.Excluded" class="alert alert-warning" role="status">
+							Вне расчёта после исправления — {{ series.Excluded }}. Попытки сохранены и выделены жёлтым.
+							<button v-if="series.NeedsReview" class="btn btn-outline-dark btn-sm" type="button"
+								@click="SendData('ResumeShootout')">Вернуть в расчёт</button>
+						</div>
+						<div class="table-responsive" ref="shootoutGrid">
+							<table class="table table-bordered align-middle text-center mb-0">
+								<thead><tr><th>Команда</th><th v-for="n in ShootoutColumnCount" :key="n">№ {{ n }}</th></tr></thead>
+								<tbody>
+									<tr v-for="side in ['Left','Right']" :key="side">
+										<th scope="row" :class="{'table-success': series.Winner === side}">{{ shootoutName(side) }}</th>
+										<td v-for="n in ShootoutColumnCount" :key="n" class="text-nowrap"
+											:aria-current="isNextShot(side,n) ? 'step' : null"
+											:class="{'table-primary': isNextShot(side,n), 'table-warning': shootoutShots[side][n-1] != null && n > series.Taken?.[side]}">
+											<div>{{ shootoutShots[side][n-1] == null ? '—' : Number(shootoutShots[side][n-1]) === 1 ? 'Гол' : 'Мимо' }}</div>
+											<div class="btn-group btn-group-sm">
+												<button type="button" class="btn btn-outline-success" title="Гол" @click="recordShot(side,n,1)"
+													:disabled="!connected || shotPending || (shootoutShots[side][n-1] == null && !isNextShot(side,n))">✓</button>
+												<button type="button" class="btn btn-outline-danger" title="Мимо" @click="recordShot(side,n,2)"
+													:disabled="!connected || shotPending || (shootoutShots[side][n-1] == null && !isNextShot(side,n))">✕</button>
+												<button type="button" class="btn btn-outline-secondary" title="Отменить бросок" @click="recordShot(side,n,0)"
+													:disabled="!connected || shotPending || shootoutShots[side][n-1] == null">↶</button>
+											</div>
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+					</section>
+				</dialog>
 				<div class="row row-cols-3">
 					<div class="col-4 text-center pb-3">
 						Начало периода<br>
@@ -343,64 +422,6 @@
 						Логотип арены 1<br>
 						<button @click="SendData('ShowBoardLogo','',1)" class="btn btn-lg btn-danger me-2" type="button">+++</button>
 						<button @click="SendData('HideLogo',1)" class="btn btn-lg btn-success" type="button">----</button>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col">
-						<hr>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col text-center pb-3">
-						<h4 class="text-center">Буллиты · {{ shootoutResult.Left }} : {{ shootoutResult.Right }}</h4>
-						<div v-if="shootoutError" class="alert alert-danger" role="alert">{{ shootoutError }}</div>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col text-center pb-3">
-						Количество буллитов:<br>
-						<button @click="SendData('SetShootoutMode', '', 3)" :class="['btn', 'btn-lg', 'me-2', ShootoutMode == 3 ? 'btn-success' : 'btn-outline-success']" type="button">3</button>
-						<button @click="SendData('SetShootoutMode', '', 5)" :class="['btn', 'btn-lg', 'me-2', ShootoutMode == 5 ? 'btn-success' : 'btn-outline-success']" type="button">5</button>
-					</div>
-					<div class="col text-center pb-3">
-						Серия буллитов:<br>
-						<button @click="SendData('ShowBoardShootout')" class="btn btn-lg btn-danger me-2" type="button">+++</button>
-						<button @click="SendData('HideShootout')" class="btn btn-lg btn-success" type="button">----</button>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col-1 text-center pb-1">
-
-					</div>
-					<div v-for="shot in ShootoutColumnCount" :key="'shootout-header-' + shot" class="col text-center pb-1">
-						{{ shot }} бросок
-					</div>
-				</div>
-				<div class="row">
-					<div class="col-1 text-center pb-1">
-						Левая команда
-					</div>
-					<div v-for="shot in ShootoutColumnCount" :key="'shootout-left-' + shot" class="col text-center pb-1">
-						<div>{{ shootoutShots.Left[shot - 1] == null ? '—' : Number(shootoutShots.Left[shot - 1]) === 1 ? 'Гол' : 'Мимо' }}</div>
-						<button @click="SendData('ShowBoardShootoutUpdate','Left', shot + '-0')" class="btn btn-sm btn-info me-1" type="button"><i class="fa-solid fa-minus"></i></button>
-						<button @click="SendData('ShowBoardShootoutUpdate','Left', shot + '-1')" class="btn btn-sm btn-success me-1" type="button"><i class="fa-solid fa-check"></i></button>
-						<button @click="SendData('ShowBoardShootoutUpdate','Left', shot + '-2')" class="btn btn-sm btn-danger" type="button"><i class="fa-solid fa-xmark fa-lg"></i></button>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col-12">
-						<hr>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col-1 text-center pb-1">
-						Правая команда
-					</div>
-					<div v-for="shot in ShootoutColumnCount" :key="'shootout-right-' + shot" class="col text-center pb-3">
-						<div>{{ shootoutShots.Right[shot - 1] == null ? '—' : Number(shootoutShots.Right[shot - 1]) === 1 ? 'Гол' : 'Мимо' }}</div>
-						<button @click="SendData('ShowBoardShootoutUpdate','Right', shot + '-0')" class="btn btn-sm btn-info me-1" type="button"><i class="fa-solid fa-minus"></i></button>
-						<button @click="SendData('ShowBoardShootoutUpdate','Right', shot + '-1')" class="btn btn-sm btn-success me-1" type="button"><i class="fa-solid fa-check"></i></button>
-						<button @click="SendData('ShowBoardShootoutUpdate','Right', shot + '-2')" class="btn btn-sm btn-danger" type="button"><i class="fa-solid fa-xmark fa-lg"></i></button>
 					</div>
 				</div>
 				<div class="row">

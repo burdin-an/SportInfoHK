@@ -557,17 +557,7 @@ const FS_BoardStart5LeftAndRight = (data) => `
 `;
 
 
-/* ################################################################################################
-    Переменные:
-        1) ${data['NamePlayer1']}  - Название первой команды
-        2) ${data['NamePlayer2']}  - Название второй команды
-        3) ${data['CountPlayer1']} - Счёт первой команды
-        4) ${data['CountPlayer2']} - Счёт первой команды
-        5) ${data['Period']}       - Период
-        6) ${data['Timer']}        - Оставшееся время до окончания периода
-        7) ${data['DeletePlayerLeft1Count']} - 
-        8) ${data['DeletePlayerLeft1Time']}  - 
-*/
+// Буллиты. Положение и оформление полей определяет шаблон.
 const FS_BoardShootout = (data) => `
 <div id="boardShootout" class="cl_boardShootout">
 	<div class="ShootoutTeam">
@@ -578,14 +568,14 @@ const FS_BoardShootout = (data) => `
         </div>
 		<div class="ShootoutTeamBody">
 			<div class="ShootoutLinePlayerLeft">
-				<div id="ShootoutTeamLeftLogo">&nbsp;</div><div id="ShootoutTeamLeftShortName">${data['TeamLeftShortName']}</div>
+				<div id="ShootoutTeamLeftLogo" data-field="teamLogo" data-side="Left">&nbsp;</div><div id="ShootoutTeamLeftShortName" data-field="teamName" data-side="Left">${data['TeamLeftShortName']}</div>
 			</div>
 			<div class="ShootoutLinePlayerRight">
-				<div id="ShootoutTeamRightLogo">&nbsp;</div><div id="ShootoutTeamRightShortName">${data['TeamRightShortName']}</div>
+				<div id="ShootoutTeamRightLogo" data-field="teamLogo" data-side="Right">&nbsp;</div><div id="ShootoutTeamRightShortName" data-field="teamName" data-side="Right">${data['TeamRightShortName']}</div>
 			</div>
 		</div>
 	</div>
-	${data['Shot']}
+	<div data-field="shots">${data.Shot}</div>
 	<div class="ShootoutResult">
 		<div class="ShootoutResultHeader">
 			<div class="ShootoutResultHeaderText">
@@ -595,8 +585,8 @@ const FS_BoardShootout = (data) => `
 		<div class="ShootoutResultBody">
 			<div class="ShootoutResultBodyBox">
 				<div class="ShootoutResult_Left">
-					<span id="Shootout_Result_Left">0</span>
-					<span id="ShootoutWinnerLeft" class="ShootoutWinnerIndicator d-none">
+					<span data-field="result" data-side="Left">0</span>
+					<span data-field="winner" data-side="Left" class="ShootoutWinnerIndicator" hidden>
 						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M530.8 134.1C545.1 144.5 548.3 164.5 537.9 178.8L281.9 530.8C276.4 538.4 267.9 543.1 258.5 543.9C249.1 544.7 240 541.2 233.4 534.6L105.4 406.6C92.9 394.1 92.9 373.8 105.4 361.3C117.9 348.8 138.2 348.8 150.7 361.3L252.2 462.8L486.2 141.1C496.6 126.8 516.6 123.6 530.9 134z"/></svg>
 					</span>
 				</div>
@@ -604,8 +594,8 @@ const FS_BoardShootout = (data) => `
 					&nbsp;
 				</div>
 				<div class="ShootoutResult_Right">
-					<span id="Shootout_Result_Right">0</span>
-					<span id="ShootoutWinnerRight" class="ShootoutWinnerIndicator d-none">
+					<span data-field="result" data-side="Right">0</span>
+					<span data-field="winner" data-side="Right" class="ShootoutWinnerIndicator" hidden>
 						<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640"><path d="M530.8 134.1C545.1 144.5 548.3 164.5 537.9 178.8L281.9 530.8C276.4 538.4 267.9 543.1 258.5 543.9C249.1 544.7 240 541.2 233.4 534.6L105.4 406.6C92.9 394.1 92.9 373.8 105.4 361.3C117.9 348.8 138.2 348.8 150.7 361.3L252.2 462.8L486.2 141.1C496.6 126.8 516.6 123.6 530.9 134z"/></svg>
 					</span>
 				</div>
@@ -616,36 +606,36 @@ const FS_BoardShootout = (data) => `
 `;
 
 const FS_BoardShootoutShot = (data) => `
-<div class="ShootoutShot">
+<div class="ShootoutShot" data-round="${data.Round}">
 	<div class="ShootoutShotHeader">
 		<div class="ShootoutShotHeader_Count">
-			<span id="${data['ShotCountID']}">${data['ShotCount']}</span>
+			<span data-field="round">${data.Round}</span>
 		</div>
 	</div>
 	<div class="ShootoutShotBody">
 		<div class="ShootoutShotBodyBox">
-			<div class="ShootoutShot_Left">
-				<span id="ShootoutShot_${data['ShotCount']}_Left_Hit" class="${data['Shot_Left_Hit']}">
+			<div class="ShootoutShot_Left" data-side="Left" data-state="empty">
+				<span data-icon="goal">
 					<svg xmlns="http://www.w3.org/2000/svg" fill="#FFFFFF" viewBox="0 0 640 640"><path d="M530.8 134.1C545.1 144.5 548.3 164.5 537.9 178.8L281.9 530.8C276.4 538.4 267.9 543.1 258.5 543.9C249.1 544.7 240 541.2 233.4 534.6L105.4 406.6C92.9 394.1 92.9 373.8 105.4 361.3C117.9 348.8 138.2 348.8 150.7 361.3L252.2 462.8L486.2 141.1C496.6 126.8 516.6 123.6 530.9 134z"/></svg>
 				</span>
-				<span id="ShootoutShot_${data['ShotCount']}_Left_Past" class="${data['Shot_Left_Past']}">
+				<span data-icon="miss">
 					<svg xmlns="http://www.w3.org/2000/svg" fill="#FFFFFF" viewBox="0 0 640 640"><path d="M183.1 137.4C170.6 124.9 150.3 124.9 137.8 137.4C125.3 149.9 125.3 170.2 137.8 182.7L275.2 320L137.9 457.4C125.4 469.9 125.4 490.2 137.9 502.7C150.4 515.2 170.7 515.2 183.2 502.7L320.5 365.3L457.9 502.6C470.4 515.1 490.7 515.1 503.2 502.6C515.7 490.1 515.7 469.8 503.2 457.3L365.8 320L503.1 182.6C515.6 170.1 515.6 149.8 503.1 137.3C490.6 124.8 470.3 124.8 457.8 137.3L320.5 274.7L183.1 137.4z"/></svg>
 				</span>
-				<span id="ShootoutShot_${data['ShotCount']}_Left_Empty" class="${data['Shot_Left_Empty']}">
+				<span data-icon="empty">
 					<svg xmlns="http://www.w3.org/2000/svg" fill="#FFFFFF" viewBox="0 0 640 640"><path d="M96 320C96 302.3 110.3 288 128 288L512 288C529.7 288 544 302.3 544 320C544 337.7 529.7 352 512 352L128 352C110.3 352 96 337.7 96 320z"/></svg>
 				</span>
 			</div>
 			<div class="ShootoutShot_Center">
 				&nbsp;
 			</div>
-			<div class="ShootoutShot_Right">
-				<span id="ShootoutShot_${data['ShotCount']}_Right_Hit" class="${data['Shot_Right_Hit']}">
+			<div class="ShootoutShot_Right" data-side="Right" data-state="empty">
+				<span data-icon="goal">
 					<svg xmlns="http://www.w3.org/2000/svg" fill="#FFFFFF" viewBox="0 0 640 640"><path d="M530.8 134.1C545.1 144.5 548.3 164.5 537.9 178.8L281.9 530.8C276.4 538.4 267.9 543.1 258.5 543.9C249.1 544.7 240 541.2 233.4 534.6L105.4 406.6C92.9 394.1 92.9 373.8 105.4 361.3C117.9 348.8 138.2 348.8 150.7 361.3L252.2 462.8L486.2 141.1C496.6 126.8 516.6 123.6 530.9 134z"/></svg>
 				</span>
-				<span id="ShootoutShot_${data['ShotCount']}_Right_Past" class="${data['Shot_Right_Past']}">
+				<span data-icon="miss">
 					<svg xmlns="http://www.w3.org/2000/svg" fill="#FFFFFF" viewBox="0 0 640 640"><path d="M183.1 137.4C170.6 124.9 150.3 124.9 137.8 137.4C125.3 149.9 125.3 170.2 137.8 182.7L275.2 320L137.9 457.4C125.4 469.9 125.4 490.2 137.9 502.7C150.4 515.2 170.7 515.2 183.2 502.7L320.5 365.3L457.9 502.6C470.4 515.1 490.7 515.1 503.2 502.6C515.7 490.1 515.7 469.8 503.2 457.3L365.8 320L503.1 182.6C515.6 170.1 515.6 149.8 503.1 137.3C490.6 124.8 470.3 124.8 457.8 137.3L320.5 274.7L183.1 137.4z"/></svg>
 				</span>
-				<span id="ShootoutShot_${data['ShotCount']}_Right_Empty" class="${data['Shot_Right_Empty']}">
+				<span data-icon="empty">
 					<svg xmlns="http://www.w3.org/2000/svg" fill="#FFFFFF" viewBox="0 0 640 640"><path d="M96 320C96 302.3 110.3 288 128 288L512 288C529.7 288 544 302.3 544 320C544 337.7 529.7 352 512 352L128 352C110.3 352 96 337.7 96 320z"/></svg>
 				</span>
 			</div>

@@ -2419,6 +2419,8 @@ function FuncWorks($data, $connection) {
 					];
 					break;
 				// Буллиты
+				case $action === "SetShootoutFirst":
+				case $action === "ResumeShootout":
 				case $action === "SetShootoutMode":
 				case $action === "ShowBoardShootoutUpdate":
 				case $action === "ShowBoardShootout":
@@ -2434,7 +2436,7 @@ function FuncWorks($data, $connection) {
 						return;
 					}
 					$EventDB['Shootout'] = $series;
-					if ($action === 'SetShootoutMode') $action = 'ShowBoardShootoutUpdate';
+					if ($action !== 'ShowBoardShootout') $action = 'ShowBoardShootoutUpdate';
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => $action,

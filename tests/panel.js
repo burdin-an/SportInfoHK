@@ -34,6 +34,69 @@ function client(file) {
 }
 
 const goal = {ID: 4, Team: 'Left', Num: null, Assists: [], GameMin: 5, GameSec: 9};
+test('Буллиты — отметка, автоматический переход и отмена последнего броска', () => {
+	for (const mode of [3, 5]) {
+		const {ui, sent, receive} = client('admin/js/Panel.js');
+		ui.TypeSelected = 1;
+		const series = {Mode: mode, First: 'Right', CurrentPair: 1, NextSide: 'Right', Left: [], Right: []};
+		const sync = () => receive({dAction: 'ShowBoardShootoutUpdate', UID: 'demo', Shootout: series});
+		sync();
+		ui.undoShot();
+		assert.equal(sent.length, 0);
+		ui.recordShot('Right', 1, 2);
+		ui.recordShot('Right', 1, 1);
+		assert.equal(sent.length, 1);
+		assert.equal(sent.shift().Value, '1-2');
+		series.Right = [0];
+		series.NextSide = 'Left';
+		sync();
+		assert.equal(ui.nextShooter, 'Left');
+		ui.recordShot('Left', 1, 1);
+		assert.equal(sent.shift().Value, '1-1');
+		series.Left = [1];
+		series.NextSide = 'Right';
+		series.CurrentPair = 2;
+		sync();
+		assert.equal(ui.nextShooter, 'Right');
+		assert.equal(ui.shootoutPair, 2);
+		ui.undoShot();
+		ui.undoShot();
+		assert.equal(sent.length, 1);
+		assert.equal(sent.shift().Value, '1-0');
+		series.Left = Array(mode).fill(0);
+		series.Right = Array(mode).fill(0);
+		series.CurrentPair = mode + 1;
+		series.NextSide = 'Right';
+		sync();
+		ui.undoShot();
+		const undo = sent.shift();
+		assert.equal(undo.TeamPosition, 'Left');
+		assert.equal(undo.Value, mode + '-0');
+	}
+});
+
+test('Буллиты — пульт следует очереди PHP и сохраняет номер пары при исправлении', () => {
+	const {ui, sent, receive} = client('admin/js/Panel.js');
+	ui.TypeSelected = 1;
+	for (const mode of [3, 5]) {
+		const series = {Mode: mode, First: 'Right', CurrentPair: mode + 1, NextSide: 'Right',
+			NextRound: mode + 1, Left: Array(mode).fill(0), Right: Array(mode).fill(0)};
+		const sync = () => receive({dAction: 'ShowBoardShootoutUpdate', UID: 'demo', Shootout: series});
+		sync();
+		assert.equal(ui.shootoutFirst, 'Right');
+		assert.equal(ui.nextShooter, series.NextSide);
+		ui.recordShot('Left', mode + 1, 1);
+		assert.equal(sent.length, 0);
+		ui.recordShot('Right', mode + 1, 2);
+		assert.deepEqual(sent.shift(), {Action: 'ShowBoardShootoutUpdate', Value: (mode + 1) + '-2',
+			Board: 'OBS', TeamPosition: 'Right', EventUID: 'demo'});
+		series.Winner = 'Right';
+		sync();
+		assert.equal(ui.nextShooter, null);
+		ui.recordShot('Right', 1, 0);
+		assert.equal(sent.shift().Value, '1-0');
+	}
+});
 test('Буллиты — после ничьей доступна следующая пара, при смене матча серия сбрасывается', () => {
 	const {ui, receive} = client('admin/js/Panel.js');
 	for (const mode of [3, 5]) {

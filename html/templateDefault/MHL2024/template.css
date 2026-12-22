@@ -4774,6 +4774,11 @@ html,body {
 .cl_boardShootout .ShootoutResultBody {
     height: 90px;
 }
+.cl_boardShootout [data-field="shots"] { display: contents; }
+.cl_boardShootout [data-icon] { display: none; }
+.cl_boardShootout [data-state="goal"] [data-icon="goal"],
+.cl_boardShootout [data-state="miss"] [data-icon="miss"],
+.cl_boardShootout [data-state="empty"] [data-icon="empty"] { display: inline; }
 .cl_boardShootout .ShootoutTeam,
 .cl_boardShootout .ShootoutShot,
 .cl_boardShootout .ShootoutResult {
@@ -4910,6 +4915,8 @@ html,body {
 .cl_boardShootout .ShootoutLineShootout > div {
 	display: inline-block;
 }
+.cl_boardShootout:has([data-field="winner"][data-side="Left"]:not([hidden])) .ShootoutLinePlayerLeft,
+.cl_boardShootout:has([data-field="winner"][data-side="Right"]:not([hidden])) .ShootoutLinePlayerRight,
 .cl_boardShootout .ShootoutLinePlayerLeft.select,
 .cl_boardShootout .ShootoutLinePlayerRight.select {
 	background-color: #fff;
@@ -5031,11 +5038,11 @@ html,body {
 .cl_boardShootout.cl_boardIn .ShootoutTeamHeaderBox {
     animation: Shootout_TitleUP 300ms linear 500ms normal backwards;
 }
-.cl_boardShootout.cl_boardIn .ShootoutShotBody,
+.cl_boardShootout.cl_boardIn .ShootoutShot:not([data-added]) .ShootoutShotBody,
 .cl_boardShootout.cl_boardIn .ShootoutResultBody {
     animation: Shootout_TitleWidthIn 300ms linear 500ms normal backwards;
 }
-.cl_boardShootout.cl_boardIn .ShootoutShotHeader,
+.cl_boardShootout.cl_boardIn .ShootoutShot:not([data-added]) .ShootoutShotHeader,
 .cl_boardShootout.cl_boardIn .ShootoutResultHeader {
     animation: ShootoutAnimLastIn 200ms linear 700ms normal backwards;
 }
