@@ -10,6 +10,11 @@
 
 | Запрос | Результат |
 | --- | --- |
+| `CreateEvent`, `CreateTeamList` | Передайте выбранную лигу в `Value.GameLeague`. Пустая строка создаёт запись без лиги. При `null` («Все лиги»), отсутствии поля или старом формате `Value: false` сервер назначает ЮХЛ |
+| `GetTeam`, `SaveTeamList` | Лига приходит в `TeamInfo.Team.GameLeague`. При сохранении передайте её в `Value.Team.GameLeague`. Пустая строка очищает лигу |
+| `GetTeamsList` | Лига команды доступна в `ListTeams[UID].GameLeague` и в `TeamArray[UID].GameLeague` ответа на `GetAllDBEvent` |
+| `GetEventsList` | В `ListEvents` у каждого матча есть `GameLeague` и `GameStage`. Поле `Name` сохраняет прежний формат |
+| `GetAllDBEvent`, `SaveEvent` | Лига и этап приходят в `ListAllDBEvent.Event`. Для сохранения передайте их в `Value.Event` вместе с остальными данными матча. Пустая строка очищает значение |
 | `GetCurrentEvent` | `ListCurrentEvent` с матчем в `Event`. После уведомления `ChangeCurrentEvent` запросите его снова |
 | `SetScoreMode` | `Value` равен `auto` или `manual`. Ответ `ScoreModeChanged` с `Event`, при несовпадении матча — `ListCurrentEvent` |
 | `UpdateScore` | В режиме `auto` сервер принимает пакет контроллера и рассылает `UpdateScore` с `EventDB`. В режиме `manual` пакет игнорируется |

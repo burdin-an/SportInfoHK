@@ -15,6 +15,7 @@
 //Общие настройки
 const debuging = true;
 const AdminApp = {
+	mixins: [EventLeagueFilter],
 	data() {
 		return {
 			connected: 1,
@@ -45,6 +46,7 @@ const AdminApp = {
 	},
     methods: {
 		changeCurrentEvent () {
+			if (!this.filteredEvents[this.EventSelectedUID]) return;
 			this.SendData('ChangeCurrentEvent', this.EventSelectedUID);
 			this.classButtonFlashChangeCurrentEvent = false;
 		},
@@ -63,9 +65,8 @@ const AdminApp = {
 				JSONData = JSON.parse(evt.data);
 				if (JSONData['dAction'] == "ListEvents") {
 					data.ScoreMode = JSONData.ScoreMode;
-					data.EventsList = null;
 					data.EventsList = JSONData.ListEvents;
-					data.EventSelectedUID = JSONData.SelectEvent;
+					data.EventSelectedUID = JSONData.SelectEvent ?? data.EventSelectedUID;
 					data.EventLoad = 1;
 				}
 				else if (JSONData.dAction === 'ScoreModeChanged') {

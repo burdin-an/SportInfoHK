@@ -13,8 +13,24 @@
  * @version   1.0.1
  */
  const AdminApp = {
+	mixins: [EventLeagueFilter],
+	computed: {
+		teamLeagues() {
+			return teamLeagueOptions(this.Teams);
+		},
+		leagueTeams() {
+			const league = (this.Event.GameLeague || '').trim();
+			return Object.fromEntries(Object.entries(this.Teams).filter(([key, team]) =>
+				key !== '0' && (!league || (team.GameLeague || '').trim() === league)
+			));
+		},
+		editorVisible() {
+			return this.EventSelectedLoad && this.filteredEvents[this.EventSelected] && this.Event.UID == this.EventSelected;
+		}
+	},
 	data() {
 		return {
+			leagueGlossary,
 			status: [
                 { id: 0, value: 'Вкл' },
                 { id: 1, value: 'Откл' }
@@ -83,6 +99,7 @@
             ],
 			Event: {},
 			EventSelected: 0,
+			EventSelectedUID: '',
 			EventSelectedLoad: 0,
 			EventSelectedInfo: {},
 			EventsList: {
@@ -138,7 +155,9 @@
 				myModal.show();
 			}
 			else {
-				console.log(this.Event.Commentators);
+				if (this.leagueFilter !== null && this.leagueFilter !== this.Event.GameLeague) {
+					this.leagueFilter = null;
+				}
 				this.SendOrGetData('SaveEvent', {'Value': {
 					'Key': this.EventSelected,
 					'ChangeTeamLeft': this.ChangeTeamLeft,
@@ -153,7 +172,7 @@
 			this.EventSelectedLoad = 0;
 		},
 		createEvent() {
-			this.SendOrGetData('CreateEvent', {'Value': false});
+			this.SendOrGetData('CreateEvent', { Value: { GameLeague: this.leagueFilter } });
 		},
 		getEvent(EventUID) {
 			if (this.EventSelected != 0) {
@@ -165,57 +184,37 @@
 				this.EventSelectedLoad = 0;
 			}
 		},
+		changeLeague() {
+			for (const side of ['Left', 'Right']) {
+				const team = this.Event['Player' + side];
+				if (team.UID && !this.leagueTeams[team.UID]) {
+					team.UID = '';
+					this['StyleSelectedTeam' + side].color = 'red';
+					this.updateEventName();
+				}
+			}
+		},
 		changeTeamLeft() {
 			this.ChangeTeamLeft = 1;
 			this.StyleSelectedTeamLeft.color = "green";
-			let LeftName = '';
-			let RightName = '';
-			if (this.Event.PlayerLeft.UID != "" && this.Event.PlayerLeft.UID != 0) {
-				LeftName = this.Teams[this.Event.PlayerLeft.UID].Name;
-			}
-			if (this.Event.PlayerRight.UID != "" && this.Event.PlayerRight.UID != 0) {
-				RightName = this.Teams[this.Event.PlayerRight.UID].Name;
-			}
-			let tempDate = this.Event.GameDate.split(".");
-			this.Event.EventName = tempDate[2] + "." + tempDate[1] + "." + tempDate[0] + " " + this.Event.GameTime + " " + LeftName + " - " + RightName;
+			this.updateEventName();
 		},
 		changeTeamRight() {
 			this.ChangeTeamRight = 1;
 			this.StyleSelectedTeamRight.color = "green";
-			let LeftName = '';
-			let RightName = '';
-			if (this.Event.PlayerLeft.UID != "" && this.Event.PlayerLeft.UID != 0) {
-				LeftName = this.Teams[this.Event.PlayerLeft.UID].Name;
-			}
-			if (this.Event.PlayerRight.UID != "" && this.Event.PlayerRight.UID != 0) {
-				RightName = this.Teams[this.Event.PlayerRight.UID].Name;
-			}
-			let tempDate = this.Event.GameDate.split(".");
-			this.Event.EventName = tempDate[2] + "." + tempDate[1] + "." + tempDate[0] + " " + this.Event.GameTime + " " + LeftName + " - " + RightName;
+			this.updateEventName();
 		},
 		changeGameDate() {
-			let LeftName = '';
-			let RightName = '';
-			if (this.Event.PlayerLeft.UID != "" && this.Event.PlayerLeft.UID != 0) {
-				LeftName = this.Teams[this.Event.PlayerLeft.UID].Name;
-			}
-			if (this.Event.PlayerRight.UID != "" && this.Event.PlayerRight.UID != 0) {
-				RightName = this.Teams[this.Event.PlayerRight.UID].Name;
-			}
-			let tempDate = this.Event.GameDate.split(".");
-			this.Event.EventName = tempDate[2] + "." + tempDate[1] + "." + tempDate[0] + " " + this.Event.GameTime + " " + LeftName + " - " + RightName;
+			this.updateEventName();
 		},
 		changeGameTime() {
-			let LeftName = '';
-			let RightName = '';
-			if (this.Event.PlayerLeft.UID != "" && this.Event.PlayerLeft.UID != 0) {
-				LeftName = this.Teams[this.Event.PlayerLeft.UID].Name;
-			}
-			if (this.Event.PlayerRight.UID != "" && this.Event.PlayerRight.UID != 0) {
-				RightName = this.Teams[this.Event.PlayerRight.UID].Name;
-			}
-			let tempDate = this.Event.GameDate.split(".");
-			this.Event.EventName = tempDate[2] + "." + tempDate[1] + "." + tempDate[0] + " " + this.Event.GameTime + " " + LeftName + " - " + RightName;
+			this.updateEventName();
+		},
+		updateEventName() {
+			const left = this.Teams[this.Event.PlayerLeft.UID]?.Name || '';
+			const right = this.Teams[this.Event.PlayerRight.UID]?.Name || '';
+			const date = this.Event.GameDate.split(".").reverse().join(".");
+			this.Event.EventName = date + " " + this.Event.GameTime + " " + left + " - " + right;
 		},
 		changeGamePlace() {
 			this.StyleSelectedGamePlace.color = "green";
@@ -289,9 +288,8 @@
 			ws.onmessage = function(evt) {
 				JSONData = JSON.parse(evt.data);
 				if (JSONData['dAction'] == "ListEvents") {
-					data.EventsList = null;
 					data.EventsList = JSONData.ListEvents;
-					data.EventSelectedUID = JSONData.SelectEvent;
+					data.EventSelectedUID = JSONData.SelectEvent ?? data.EventSelectedUID;
 					data.EventLoad = 1;
 				}
 				else if (JSONData['dAction'] == "ListAllDBEvent") {

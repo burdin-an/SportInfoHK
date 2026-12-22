@@ -13,6 +13,19 @@
  * @version   1.0.1
  */
  const AdminApp = {
+	mixins: [LeagueFilter],
+	computed: {
+		leagueRows() { return this.TeamsList; },
+		teamPlaceholder() {
+			return Object.keys(this.filteredRows).length ? 'Выберите команду' : 'Нет команд';
+		},
+		teamVisible() {
+			return !!this.filteredRows[this.TeamSelected] && this.Team.Key === this.TeamSelected;
+		},
+		teamLeagues() {
+			return teamLeagueOptions(this.TeamsList);
+		}
+	},
 	data() {
 		return {
 			jsonData: {},
@@ -52,17 +65,22 @@
 	},
     methods: {
 		saveTeamList() {
+			if (!this.teamVisible) return;
+			if (this.leagueFilter !== null && this.leagueFilter !== (this.Team.GameLeague || '').trim()) {
+				this.leagueFilter = null;
+			}
 			this.SendOrGetData('SaveTeamList', {'Value': {
 				'Key': this.TeamSelected,
 				'Team': this.Team
 			}});
 		},
 		deleteTeamList() {
+			if (!this.teamVisible) return;
 			this.SendOrGetData('DeleteTeamList', {'Value': this.TeamSelected});
 			this.TeamSelected = 0;
 		},
 		createTeamList() {
-			this.SendOrGetData('CreateTeamList', {'Value': false});
+			this.SendOrGetData('CreateTeamList', { Value: { GameLeague: this.leagueFilter } });
 		},
 		getTeam(TeamUID) {
 			if (this.TeamSelected != 0) {
@@ -161,10 +179,13 @@
 				if (JSONData['dAction'] == "ListTeams") {
 
 					// Команды
-					data.TeamsList = null;
 					data.TeamsList = JSONData.ListTeams;
 				}
 				else if (JSONData['dAction'] == "TeamInfo") {
+					if (JSONData.Team?.Key !== data.TeamSelected) {
+						ws.close();
+						return;
+					}
 					// Фотографии игроков
 					data.PhotoPlayers = JSONData.PhotoPlayers;
 					// Логотипы команд

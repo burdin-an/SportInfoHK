@@ -37,6 +37,8 @@ $EventDBDefault = [
 	'dAction'     => 'None',
 	'GameOver'    => 0,
 	'GameOverTemp' => 0,
+	'GameLeague'  => '',
+	'GameStage'   => '',
 	'GameName'    => [
 		'UID' => '',
 		'FullName' => '',
@@ -429,6 +431,8 @@ function ReadEventsList () {
 			if (array_key_exists("EventName", $tempEventDBListItem)) {
 				$EventDBList[$tempEventDBListItem['UID']] = [
 					"Name" => $tempEventDBListItem['EventName'],
+					"GameLeague" => $tempEventDBListItem['GameLeague'] ?? '',
+					"GameStage" => $tempEventDBListItem['GameStage'] ?? '',
 					"UID" => $tempEventDBListItem['UID'],
 					"GameOver" => array_key_exists("GameOver", $tempEventDBListItem) ? $tempEventDBListItem['GameOver'] : 0,
 					"File" => preg_replace('/\.json$/', '', $item),
@@ -499,6 +503,8 @@ function ReadDBEvent($EventUID  = false) {
 		$EventDB = $EventDBDefault;
 		return false;
 	}
+	$tempEventDB['GameLeague'] ??= '';
+	$tempEventDB['GameStage'] ??= '';
 	// если запрашивали конкретную базу, то возвращаем её
 	if ($EventUID) {
 		if ($ini["PrintConsoleInfo"] == "y") {echo "Возвращаем запрошенную базу!!!!\n";}
@@ -553,6 +559,12 @@ function WriteDBEvent($EventUID  = false,$EventData  = []) {
 	fwrite($DBFile, json_encode($EventDB, JSON_PRETTY_PRINT|JSON_HEX_APOS|JSON_HEX_QUOT));
 	fclose($DBFile);
 }
+function LeagueForCreation($value) {
+	// null — «Все лиги», пустая строка — «Без лиги».
+	$league = $value['GameLeague'] ?? null;
+	return is_string($league) ? trim($league) : 'ЮХЛ';
+}
+
 function DBEvent ($Action = false, $EventUID  = false, $Json = false) {
 	global $ini;
 	global $EventDBDefault;
@@ -572,6 +584,7 @@ function DBEvent ($Action = false, $EventUID  = false, $Json = false) {
 		$tempEventDB = $EventDBDefault;
 		$tempEventDB['UID'] = $UniqFileName;
 		$tempEventDB['EventName'] = "9000.00.00 00:00 Новое мероприятие";
+		$tempEventDB['GameLeague'] = LeagueForCreation($Json);
 		$tempEventDB['GameDate'] = date('d.m.Y');
 		$tempEventDB['GameTime'] = date('H:i');
 		$tempEventDB['PlayerLeft']['FullName'] = 'ХК Левые';
@@ -585,6 +598,10 @@ function DBEvent ($Action = false, $EventUID  = false, $Json = false) {
 		ReadEventsList();
 	}
 	elseif ($Action == 'SaveEvent') {
+		foreach (['GameLeague', 'GameStage'] as $field) {
+			$value = $Json['Event'][$field] ?? $EventDBList[$Json['Key']][$field] ?? '';
+			$Json['Event'][$field] = is_string($value) ? trim($value) : '';
+		}
 		//Комментаторы
 		//$Json['Event']['Commentators']["1"]['UID'] = "";
 		//$Json['Event']['Commentators']["2"]['UID'] = "";
@@ -722,14 +739,17 @@ function DBTeamsList ($action = false, $Json = false) {
 
 	if ($action == 'CreateTeamList') {
 		$UniqFileName = uniqid();
+		$league = LeagueForCreation($Json);
 		$tempTeamsDBList[base64_encode(random_bytes(8))] = [
 			"Name" => "0 Новая команда",
+			"GameLeague" => $league,
 			"Desc" => "",
 			"File" => $UniqFileName
 		];
 		$tempTeamDB = [];
 		$tempTeamDB['ShortName'] = "";
 		$tempTeamDB['FullName']  = "0 Новая команда";
+		$tempTeamDB['GameLeague'] = $league;
 		$tempTeamDB['Desc']      = "";
 		$tempTeamDB['Logo']      = "LOGO_DEFAULT";
 		$tempTeamDB['Place']     = "";
@@ -754,6 +774,9 @@ function DBTeamsList ($action = false, $Json = false) {
 		}
 	}
 	elseif ($action == 'SaveTeamList') {
+		$league = $Json['Team']['GameLeague'] ?? $tempTeamsDBList[$Json['Key']]['GameLeague'] ?? '';
+		$Json['Team']['GameLeague'] = is_string($league) ? trim($league) : '';
+		$tempTeamsDBList[$Json['Key']]['GameLeague'] = $Json['Team']['GameLeague'];
 		$tempTeamsDBList[$Json['Key']]["Name"] = $Json['Team']['FullName'];
 		$tempTeamsDBList[$Json['Key']]["Desc"] = $Json['Team']['Desc'];
 		if (file_exists(__DIR__ . '/DB/Teams/' . $tempTeamsDBList[$Json['Key']]['File']. ".json")) {
@@ -774,6 +797,7 @@ function DBTeamsList ($action = false, $Json = false) {
 	// Сортировка
 	$arraySort = [];
 	foreach ($tempTeamsDBList as $key => $row) {
+		$tempTeamsDBList[$key]['GameLeague'] ??= '';
 		$arraySort[$key] = $row['Name'];
 	}
 	array_multisort($arraySort, SORT_ASC, $tempTeamsDBList);
@@ -794,6 +818,7 @@ function ReadDBTeam($TeamUID  = false) {
 				if ($ini["PrintConsoleInfo"] == "y") {echo "Читаем базу \n";}
 				if (is_array($tempTeamDB)) {
 					$tempTeamDB['Key'] = $TeamUID;
+					$tempTeamDB['GameLeague'] ??= $tempDBTeamsList[$TeamUID]['GameLeague'];
 					return $tempTeamDB;
 				}
 				else {
@@ -2132,7 +2157,7 @@ function FuncWorks($data, $connection) {
 				case $action === "SaveEventName":
 				case $action === "SaveEvent":
 				case $action === "CreateEvent":
-					DBEvent($dataJson['Action'], $dataJson['EventUID'], $dataJson['Value']);
+					DBEvent($dataJson['Action'], $dataJson['EventUID'] ?? false, $dataJson['Value']);
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => "ListEvents",

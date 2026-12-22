@@ -64,26 +64,34 @@
 					<div class="btn-group me-3">
 						<button class="btn btn-secondary" type="button" @click="createEvent">Создать мероприятие</button>
 					</div>
-					<div class="btn-group me-3" v-if="EventSelected != 0">
+					<div class="btn-group me-3" v-if="editorVisible">
 						<button class="btn btn-success" type="button" @click="saveEvent">Сохранить</button>
 					</div>
-					<div class="btn-group me-3" v-if="EventSelected != 0">
+					<div class="btn-group me-3" v-if="editorVisible">
 						<button class="btn btn-danger" type="button" @click="deleteEvent">Удалить</button>
 					</div>
 				</div>
 			</div>
 			<div class="row">
+				<div class="col-12 col-md-3 mb-2">
+					<select v-model="leagueFilter" class="form-select" aria-label="Фильтр по лиге">
+						<option :value="null">Все лиги</option>
+						<option value="">Без лиги</option>
+						<option v-for="league in leagueOptions" :key="league" :value="league">{{ league }}</option>
+					</select>
+				</div>
 				<div class="col">
 					<select  v-model="EventSelected" @change="getEvent($event.target.value)" class="form-control" aria-label="Название мероприятия">
-						<option v-for="(row, Key) in this.EventsList" :value="Key" :style="{ color: Key == EventSelectedUID ? 'red' : 'black'}" :disabled="Key == EventSelectedUID">{{ row.Name }} {{ Key == row.EventSelectedUID ? '(Проходит в данный момент)' : '' }} {{ row.GameOver == 1 ? '(Матч завершен)' : '' }}</option>
+						<option v-if="!filteredEvents[EventSelected]" :value="EventSelected" disabled>{{ eventPlaceholder }}</option>
+						<option v-for="(row, Key) in filteredEvents" :key="Key" :value="Key" :style="{ color: Key == EventSelectedUID ? 'red' : 'black'}" :disabled="Key == EventSelectedUID">{{ [row.Name, row.GameLeague, row.GameStage].filter(Boolean).join(" · ") }} {{ Key == row.EventSelectedUID ? '(Проходит в данный момент)' : '' }} {{ row.GameOver == 1 ? '(Матч завершен)' : '' }}</option>
 					</select>
 				</div>
 			</div>
 		</div>	
 		<br><br>
 
-		<div v-if="EventSelectedLoad == 0">
-			<h1 class="w-100 text-center text-danger">Выберите мероприятие!</h1>
+		<div v-if="!editorVisible">
+			<h1 class="w-100 text-center text-danger">{{ eventPlaceholder }}</h1>
 		</div>
 		<div v-else>
 			<h1 class="text-center">Мероприятие:<br>{{ Event.EventName }}</h1>
@@ -97,15 +105,55 @@
 			<div class="container">
 				<div class="row">
 					<div class="col text-center">
+						<label for="gameLeague" class="form-label">Лига</label>
+						<input id="gameLeague" class="form-control mb-3" list="gameLeagues" v-model.trim="Event.GameLeague" @change="changeLeague" :disabled="Event.GameOver == 1" placeholder="Выберите или введите лигу">
+						<datalist id="gameLeagues">
+							<option v-for="league in teamLeagues" :key="league" :value="league"></option>
+						</datalist>
+					</div>
+					<div class="col text-center">
+						<label for="gameStage" class="form-label">Этап турнира</label>
+						<input id="gameStage" class="form-control mb-3" list="gameStages" v-model.trim="Event.GameStage" :disabled="Event.GameOver == 1" placeholder="Выберите или введите этап">
+						<datalist id="gameStages">
+							<option value="Предсезонный этап"></option>
+							<option value="Регулярный сезон"></option>
+							<option value="Плей-ин"></option>
+							<option value="Плей-офф"></option>
+							<option value="Групповой этап"></option>
+							<option value="1/8 финала"></option>
+							<option value="1/4 финала"></option>
+							<option value="Полуфинал"></option>
+							<option value="Матч за 3 место"></option>
+							<option value="Финал"></option>
+						</datalist>
+					</div>
+				</div>
+				<details class="mb-3 border rounded px-3 py-2">
+					<summary class="text-start fw-bold">Глоссарий лиг</summary>
+					<dl class="row mt-2 mb-0 text-start">
+						<div v-for="(description, league) in leagueGlossary" :key="league"
+							class="col-12 col-lg-6 py-2" :class="{ 'bg-primary text-white rounded': league === Event.GameLeague }">
+							<dt class="d-inline">{{ league }}</dt>
+							<dd class="d-inline"> — {{ description }}</dd>
+						</div>
+					</dl>
+				</details>
+				<p v-if="Event.GameLeague && !Object.keys(leagueTeams).length" class="text-center">
+					Для лиги «{{ Event.GameLeague }}» нет команд. Укажите лигу в <a href="/admin/Teams.html" target="_blank" rel="noopener">карточках команд</a> и заново откройте мероприятие.
+				</p>
+				<div class="row">
+					<div class="col text-center">
 						<select v-model="Event.PlayerLeft.UID" :style="StyleSelectedTeamLeft" :disabled="disabledPlayerLeft" @change="changeTeamLeft()" class="form-control mb-3" aria-label="Название команды 1">
 							<option value="" disabled>Команда (Слева)</option>
-							<option v-for="(row, Key) in this.Teams" :selected="Key == Event.PlayerLeft.UID" :value="Key">{{ row.Name }} ({{ row.Desc }})</option>
+							<option v-if="Event.PlayerLeft.UID && !leagueTeams[Event.PlayerLeft.UID]" :value="Event.PlayerLeft.UID" disabled>{{ Event.PlayerLeft.FullName }} (сохранено в матче)</option>
+							<option v-for="(row, Key) in leagueTeams" :key="Key" :value="Key">{{ row.Name }} ({{ row.Desc }})</option>
 						</select>
 					</div>
 					<div class="col text-center">
 						<select v-model="Event.PlayerRight.UID" :style="StyleSelectedTeamRight" :disabled="disabledPlayerRight" @change="changeTeamRight()" class="form-control mb-3" aria-label="Название команды 2">
 							<option value="" disabled>Команда (С права)</option>
-							<option v-for="(row, Key) in this.Teams" :selected="Key == Event.PlayerRight.UID" :value="Key">{{ row.Name }} ({{ row.Desc }})</option>
+							<option v-if="Event.PlayerRight.UID && !leagueTeams[Event.PlayerRight.UID]" :value="Event.PlayerRight.UID" disabled>{{ Event.PlayerRight.FullName }} (сохранено в матче)</option>
+							<option v-for="(row, Key) in leagueTeams" :key="Key" :value="Key">{{ row.Name }} ({{ row.Desc }})</option>
 						</select>
 					</div>
 				</div>
@@ -439,6 +487,7 @@
 		</div>
 	</div>
 
+	<script type="text/javascript" charset="utf-8" src="/admin/js/EventLeagueFilter.js"></script>
 	<script type="text/javascript" charset="utf-8" src="/admin/js/Events.js"></script>
 </body>
 </html>

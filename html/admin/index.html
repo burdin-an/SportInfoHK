@@ -64,41 +64,51 @@
 							<div class="row">
 								<div class="col text-center">
 									<span class="h2">Текущее мероприятие</span><br><span id="ShowStatusEvent" class="bg-danger text-dark h2"></span><br>
-									<div class="input-group mt-3 mb-3">
-										<select v-model="EventSelectedUID"  @change="classButtonFlashChangeCurrentEvent = true" class="form-control" aria-label="Название мероприятия">
-											<option v-for="(row, Key) in this.EventsList" :value="Key" :style="{ color: Key == EventSelectedUID ? 'red' : 'black'}">{{ row.Name }}</option>
+									<div class="mt-3 mb-2">
+										<select v-model="leagueFilter" class="form-select" aria-label="Фильтр по лиге">
+											<option :value="null">Все лиги</option>
+											<option value="">Без лиги</option>
+											<option v-for="league in leagueOptions" :key="league" :value="league">{{ league }}</option>
 										</select>
-										<button @click="changeCurrentEvent()" class="btn btn-outline-secondary" :class="{'buttonFlash': classButtonFlashChangeCurrentEvent}" type="button">Отправить</button>
+									</div>
+									<div class="input-group mb-3">
+										<select v-model="EventSelectedUID"  @change="classButtonFlashChangeCurrentEvent = true" class="form-control" aria-label="Название мероприятия">
+											<option v-if="!filteredEvents[EventSelectedUID]" :value="EventSelectedUID" disabled>{{ eventPlaceholder }}</option>
+											<option v-for="(row, Key) in filteredEvents" :key="Key" :value="Key" :style="{ color: Key == EventSelectedUID ? 'red' : 'black'}">{{ [row.Name, row.GameLeague, row.GameStage].filter(Boolean).join(" · ") }}</option>
+										</select>
+										<button :disabled="!filteredEvents[EventSelectedUID]" @click="changeCurrentEvent()" class="btn btn-outline-secondary" :class="{'buttonFlash': classButtonFlashChangeCurrentEvent}" type="button">Отправить</button>
 									</div>
 								</div>
 							</div>
 						</div>	
-						<div class="container mt-2">
-							<div class="row">
-								<div class="col text-center">
-									<span id="ShowEventDate">{{EventsList[EventSelectedUID].GameDate}}</span> <span id="ShowEventTime">{{EventsList[EventSelectedUID].GameTime}}</span>
+						<template v-if="filteredEvents[EventSelectedUID]">
+							<div class="container mt-2">
+								<div class="row">
+									<div class="col text-center">
+										<span id="ShowEventDate">{{EventsList[EventSelectedUID].GameDate}}</span> <span id="ShowEventTime">{{EventsList[EventSelectedUID].GameTime}}</span>
+									</div>
 								</div>
 							</div>
-						</div>
-						<div class="container">
-							<div class="row">
-								<div class="col text-center">
-									<strong>Команда (Левая):</strong> <div id="ShowEventPlayerLeftName">{{EventsList[EventSelectedUID].PlayerLeft.FullName}}</div>
-									<div id="ClassPlayerLeftLogo" :style="{ 'background-image': 'url(/LogoTeamLocal/' + EventsList[EventSelectedUID].PlayerLeft.Logo + '.png)' }"></div>
-								</div>
-								<div class="col text-center">
-									<strong>Команда (Правая):</strong> <div id="ShowEventPlayerRightName">{{EventsList[EventSelectedUID].PlayerRight.FullName}}</div>
-									<div id="ClassPlayerRightLogo" :style="{ 'background-image': 'url(/LogoTeamLocal/' + EventsList[EventSelectedUID].PlayerRight.Logo + '.png)' }"></div>
-								</div>
-							</div>
-						</div>
-						<div class="container mt-2">
-							<div class="row">
-								<div class="col text-center">
-									<strong>Файл:</strong><br><span id="ShowEventFileName">{{EventsList[EventSelectedUID].File}}</span>
+							<div class="container">
+								<div class="row">
+									<div class="col text-center">
+										<strong>Команда (Левая):</strong> <div id="ShowEventPlayerLeftName">{{EventsList[EventSelectedUID].PlayerLeft.FullName}}</div>
+										<div id="ClassPlayerLeftLogo" :style="{ 'background-image': 'url(/LogoTeamLocal/' + EventsList[EventSelectedUID].PlayerLeft.Logo + '.png)' }"></div>
+									</div>
+									<div class="col text-center">
+										<strong>Команда (Правая):</strong> <div id="ShowEventPlayerRightName">{{EventsList[EventSelectedUID].PlayerRight.FullName}}</div>
+										<div id="ClassPlayerRightLogo" :style="{ 'background-image': 'url(/LogoTeamLocal/' + EventsList[EventSelectedUID].PlayerRight.Logo + '.png)' }"></div>
+									</div>
 								</div>
 							</div>
-						</div>
+							<div class="container mt-2">
+								<div class="row">
+									<div class="col text-center">
+										<strong>Файл:</strong><br><span id="ShowEventFileName">{{EventsList[EventSelectedUID].File}}</span>
+									</div>
+								</div>
+							</div>
+						</template>
 						<div class="container mt-5">
 							<div class="row">
 								<div class="col text-center">
@@ -230,6 +240,7 @@
 		</div>
 		<br>
 	</div>
+	<script type="text/javascript" charset="utf-8" src="/admin/js/EventLeagueFilter.js"></script>
 	<script type="text/javascript" charset="utf-8" src="/admin/js/index.js"></script>
 </body>
 </html>
