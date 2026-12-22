@@ -267,7 +267,7 @@ const FS_BoardCount = (data) => `
 </div>`;
 // Верхний титр живёт отдельно от табло, чтобы обновления времени и штрафов не прерывали показ.
 const FS_BoardGoalTop = (data) => `
-<div id="boardGoalTop" class="goalTop" data-side="${data.Side}" data-standalone="${data.Standalone}">
+<div id="boardGoalTop" class="goalTop" data-side="${data.Side}">
 	<div class="goalTop__wipe"></div>
 	<div class="goalTop__wipe"></div>
 	<div class="goalTop__wipe"></div>

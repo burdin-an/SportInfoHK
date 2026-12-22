@@ -166,7 +166,6 @@ window.addEventListener("load", (event) => {
 		if (state === 'CLOSED') {
 			boardOpen[name] = false;
 			if (name === 'Welcome') clearInterval(timerWelcome);
-			if (name === 'GoalTop') clearTimeout(goalTopTimer);
 			if (name === 'Count') resetScoreEffect?.();
 		}
 	});
@@ -182,9 +181,6 @@ window.addEventListener("load", (event) => {
 	let pendingEjection = null;
 	let pendingGoal = null;
 	let pendingGoalTop = null;
-	let goalTopTimer;
-	// Время от команды показа до автоматического снятия, включая вход.
-	const goalTopDisplayMs = 7900;
 
 	function htmlText(value) {
 		const span = document.createElement('span');
@@ -220,7 +216,7 @@ window.addEventListener("load", (event) => {
 			? [goal.GameMin, goal.GameSec].map(n => String(n).padStart(2, '0')).join(':') : '';
 		animations.replace('GoalTop', () => {
 			root.innerHTML = FS_BoardGoalTop({
-				Side: side, Standalone: !mounted('Count') || animations.state('Count') === 'CLOSING',
+				Side: side,
 				Number: htmlText(player.Key), FullName: htmlText(player.FullName || player.ShortName),
 				Time: htmlText([time, goal.Strength].filter(Boolean).join('\n')), Assists: assists
 			});
@@ -229,7 +225,6 @@ window.addEventListener("load", (event) => {
 			setBoardImages(panel, player.TeamLogo, player.Photo);
 			fitBoardText(panel);
 			document.fonts.ready.then(() => fitBoardText(panel));
-			goalTopTimer = setTimeout(() => animations.hide('GoalTop'), goalTopDisplayMs);
 			return panel;
 		});
 	}
@@ -328,10 +323,7 @@ window.addEventListener("load", (event) => {
 						break;
 					//Скрыть
 					case Action?.startsWith('Hide'):
-						if (Action === 'HideGoalTop' || Action === 'HidePlayerGoal' || Action === 'HideCount') {
-							pendingGoalTop = null;
-							if (Action !== 'HideGoalTop') animations.hide('GoalTop');
-						}
+						if (Action === 'HideGoalTop') pendingGoalTop = null;
 						if (Action === 'HidePlayerGoal') pendingGoal = null;
 						if (Action === 'HidePlayerEjection') pendingEjection = null;
 						animations.hide(Action.slice(4));

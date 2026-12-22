@@ -19,6 +19,7 @@ window.WebSocket = class { constructor() { socket = this; } };
 <div id="root_board">
 	<div id="root_boardCount"></div>
 	<div id="root_boardGoalTop"></div>
+	<div id="root_boardGoal2"></div>
 	<div id="root_boardTeamTrainer"></div>
 	<div id="root_boardPlayerTeam"></div>
 	<div id="root_boardPlayerGoal"></div>
@@ -56,7 +57,12 @@ async function test() {
 		else check(find('.goalTop__photo img').getAttribute('src') === 'PhotoPlayersLocal/' + photo + '.png', 'Путь фото');
 	}
 	goal('Left', [], 'ES');
-	check(getComputedStyle(find('#boardGoalTop')).left === '129px', 'Отдельная плашка');
+	const position = () => {
+		const {x, y} = find('#boardGoalTop').getBoundingClientRect();
+		return [x, y].join(',');
+	};
+	const initial = position();
+	check(getComputedStyle(find('#boardGoalTop')).left === '393px', 'Позиция без счёта');
 	send('HideGoalTop');
 	await wait(2950);
 	check(!find('#boardGoalTop'), 'Снятие во время входа');
@@ -93,7 +99,7 @@ async function test() {
 	send('UpdateScore');
 	check(find('#CountClassPlayerRightCount').textContent === '3', 'Обновление счёта');
 	await wait(1650);
-	check(boardOpen.GoalTop && getComputedStyle(find('#boardGoalTop')).left === '393px', 'Плашка рядом со счётом');
+	check(boardOpen.GoalTop && position() === initial, 'Позиция при открытом счёте');
 	check(getComputedStyle(find('.CountClassLinePlayerRight')).color === 'rgb(181, 24, 23)', 'Подсветка команды');
 	check(find('.goalTop__name').style.transform.startsWith('scaleX('), 'Длинная фамилия');
 
@@ -111,22 +117,35 @@ async function test() {
 		check(boardOpen[name] && logo.style.backgroundImage.includes(i % 2 ? 'DefaultLeft' : 'DefaultRight'), name);
 	}
 	check(find('#boardPlayerEjection [data-field="playerPhoto"]').style.backgroundImage.includes('fixture0'), 'Подмена фото');
+	send('ShowBoardGoal2', {Logo: 'DefaultLeft'});
 	for (const name of cards.reverse()) send('Hide' + name);
 	await wait(1100);
 	check(cards.every(name => !find('#board' + name)), 'Снятие карточек');
+	check(boardOpen.GoalTop && boardOpen.Count, 'Скрытие нижнего затронуло другие титры');
 	find('.CountClassLinePlayerLeft').classList.add('select');
 	await wait(5900);
-	check(!find('#boardGoalTop') && !boardOpen.GoalTop && boardOpen.Count, 'Автоснятие');
+	check(boardOpen.GoalTop && !find('#boardGoalTop').classList.contains('cl_boardOut'), 'Самопроизвольное снятие верхнего');
+	check(boardOpen.Goal2 && getComputedStyle(find('.Goal2ClassLayer')).opacity === '1' &&
+		getComputedStyle(find('.Goal2ClassLayer_Text')).left === '0px', 'После эффекта осталась пустая плашка');
+	send('HideGoal2');
+	send('ShowBoardPlayerGoal', {Value: {...player, FullName: 'Игрок', TeamLogo: 'DefaultLeft'}});
+	send('HideGoalTop');
+	await wait(1450);
+	check(!find('#boardGoal2') && !find('#boardGoalTop') && boardOpen.PlayerGoal && boardOpen.Count, 'Независимое снятие верхнего');
 	check(getComputedStyle(find('.CountClassLinePlayerLeft')).backgroundColor === 'rgb(255, 255, 255)', 'Возврат большинства');
 	goal('Left', [], 'ES');
 	send('HidePlayerGoal');
-	await wait(2950);
-	check(!find('#boardGoalTop') && boardOpen.Count, 'Снятие по HidePlayerGoal');
-	goal('Left', [], 'ES');
+	await wait(1650);
+	check(!find('#boardPlayerGoal') && boardOpen.GoalTop && boardOpen.Count, 'Снятие нижнего при входе верхнего');
 	send('HideCount');
-	await wait(2950);
-	check(!find('#boardGoalTop') && !find('#boardCount'), 'Снятие вместе со счётом');
-	goal('Left', [], 'ES');
+	await wait(1350);
+	check(!find('#boardCount') && boardOpen.GoalTop && position() === initial, 'Снятие счёта затронуло верхний');
+	send('ShowBoardCount');
+	check(position() === initial, 'Сдвиг при появлении счёта');
+	await wait(1200);
+	check(boardOpen.Count && position() === initial, 'Сдвиг после открытия счёта');
+	send('HideCount');
+	check(position() === initial, 'Сдвиг при снятии счёта');
 	send('Clear');
 	check(!find('#boardGoalTop'), 'Очистка');
 	report.textContent = 'OK';

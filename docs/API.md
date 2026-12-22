@@ -56,7 +56,7 @@
 
 | История | Команда экрана | Снятие |
 | --- | --- | --- |
-| `ShowGoalHistoryTop` | `ShowBoardGoalTop`, запись в `Value.Goal` | Автоматически, досрочно через `HideGoalTop` или `HidePlayerGoal` |
+| `ShowGoalHistoryTop` | `ShowBoardGoalTop`, запись в `Value.Goal` | `HideGoalTop` |
 | `ShowGoalHistory` | `ShowBoardPlayerGoal` | `HidePlayerGoal` |
 | `ShowPowerPlayHistory` | `ShowBoardTeamPlayerEjection`, длительность в `Value.PenaltyTime` | `HidePlayerEjection` |
 
@@ -67,5 +67,16 @@
 - `GetTriggers` возвращает `ListTriggers` с `Revision` и `Triggers`. Для `SaveTriggers` передайте оба поля. При `TriggerError` проверьте сообщение и актуальность ревизии.
 
 ## Companion
+
+Для независимого управления создайте четыре кнопки отправки WebSocket-сообщений. Пример для выхода OBS и записи с ID 37. В двух командах показа подставляйте актуальный ID записи из истории. При скрытии ID не нужен.
+
+| Кнопка | Сообщение |
+| --- | --- |
+| Показать верхний | `{"Action":"ShowGoalHistoryTop","Board":"OBS","Value":37}` |
+| Скрыть верхний | `{"Action":"HideGoalTop","Board":"OBS"}` |
+| Показать нижний | `{"Action":"ShowGoalHistory","Board":"OBS","Value":37}` |
+| Скрыть нижний | `{"Action":"HidePlayerGoal","Board":"OBS"}` |
+
+Каждый титр остаётся на экране до своей команды снятия. `HideCount` скрывает только счёт. `Clear` очищает все титры выбранного выхода. Для показа из истории используйте команды из таблицы. Команды `ShowBoardGoal` и `ShowBoardGoal2` создают новые записи.
 
 `UpdateHistoryVariables` пишет в соединение `COMPANION_ADDRESS` переменные `GOAL1_ID`, `GOAL1_TEXT` и `PPL1_ID`, `PPL1_TEXT`. Индексы от 1 до 10, первый — самое новое событие. Свободные позиции очищаются. Выводите текст, а в команды показа передавайте значение `_ID`. Для принудительной синхронизации служат `UpdateGoalHistory` и `UpdatePPL`.

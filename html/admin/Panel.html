@@ -234,7 +234,11 @@
 							<button v-if="showingGoals && GoalHistory.length > 10" type="button" class="btn btn-link" @click="allGoals = !allGoals">
 								{{ allGoals ? 'Последние 10' : 'Все голы (' + GoalHistory.length + ')' }}
 							</button>
-							<button type="button" class="btn btn-success" :disabled="!connected" @click="SendData(showingGoals ? 'HidePlayerGoal' : 'HidePlayerEjection')">Снять титр</button>
+							<div v-if="showingGoals" class="d-flex gap-2">
+								<button type="button" class="btn btn-success" :disabled="!connected" @click="SendData('HideGoalTop')">Скрыть верхний</button>
+								<button type="button" class="btn btn-success" :disabled="!connected" @click="SendData('HidePlayerGoal')">Скрыть нижний</button>
+							</div>
+							<button v-else type="button" class="btn btn-success" :disabled="!connected" @click="SendData('HidePlayerEjection')">Скрыть титр</button>
 						</div>
 						<div v-if="!recentEntries.length" class="text-muted mt-2">В этом матче {{ showingGoals ? 'голов' : 'удалений' }} пока нет.</div>
 						<div v-else class="table-responsive">
@@ -258,9 +262,9 @@
 											<button v-if="showingGoals" type="button" class="btn btn-outline-primary btn-sm me-1" :disabled="!!goalForm"
 												@click="editGoal(item.Team, item)">{{ item.Num ? 'Изменить' : 'Заполнить' }}</button>
 											<button type="button" class="btn btn-danger btn-sm me-1" :disabled="!showingGoals || !connected || !item.player"
-												@click="SendData('ShowGoalHistoryTop', item.Team, item.ID)">Верхний</button>
+												@click="SendData('ShowGoalHistoryTop', item.Team, item.ID)">Показать верхний</button>
 											<button type="button" class="btn btn-danger btn-sm" :disabled="!connected || !item.player"
-												@click="SendData(showingGoals ? 'ShowGoalHistory' : 'ShowPowerPlayHistory', item.Team, item.ID)">Нижний</button>
+												@click="SendData(showingGoals ? 'ShowGoalHistory' : 'ShowPowerPlayHistory', item.Team, item.ID)">Показать нижний</button>
 										</td>
 									</tr>
 								</tbody>
