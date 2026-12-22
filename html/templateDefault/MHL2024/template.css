@@ -1028,7 +1028,7 @@ html,body {
 	width: 1150px;
 	height: 133px;
 }
-.cl_boardTeamTrainer #TeamLogo {
+.cl_boardTeamTrainer [data-field="teamLogo"] {
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -1204,7 +1204,7 @@ html,body {
 .cl_boardTeamTrainerWrap.cl_boardIn .cl_TeamTrainerLayer3_1_FullName {
 	animation: TeamTrainerAnimLastIn 400ms linear 400ms normal backwards;
 }
-.cl_boardTeamTrainerWrap.cl_boardIn #TeamLogo {
+.cl_boardTeamTrainerWrap.cl_boardIn [data-field="teamLogo"] {
 	animation: TeamTrainer_LogoTeam_In 200ms linear 300ms normal backwards;
 }
 .cl_boardTeamTrainerWrap.cl_boardIn .cl_TeamTrainerLayer3_Place {
@@ -1226,7 +1226,7 @@ html,body {
 .cl_boardTeamTrainerWrap.cl_boardOut .cl_TeamTrainerLayer2_0 {
 	animation: TeamTrainerAnimLastOut 500ms linear 400ms normal forwards;
 }
-.cl_boardTeamTrainerWrap.cl_boardOut #TeamLogo {
+.cl_boardTeamTrainerWrap.cl_boardOut [data-field="teamLogo"] {
 	animation: TeamTrainer_LogoTeam_Out 100ms linear 0ms normal forwards;
 }
 .cl_boardTeamTrainerWrap.cl_boardOut .cl_TeamTrainerLayer3_Place {
@@ -1331,7 +1331,7 @@ html,body {
 	width: 1150px;
 	height: 133px;
 }
-.cl_boardPlayerTeam #TeamLogo {
+.cl_boardPlayerTeam [data-field="teamLogo"] {
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -1518,7 +1518,7 @@ html,body {
 .cl_boardPlayerTeamWrap.cl_boardIn .cl_PlayerTeamLayer3_1_FullName {
 	animation: PlayerTeamAnimLastIn 400ms linear 400ms normal backwards;
 }
-.cl_boardPlayerTeamWrap.cl_boardIn #TeamLogo {
+.cl_boardPlayerTeamWrap.cl_boardIn [data-field="teamLogo"] {
 	animation: PlayerTeam_LogoTeam_In 200ms linear 300ms normal backwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardIn .cl_PlayerTeamLayer3_Place {
@@ -1540,7 +1540,7 @@ html,body {
 .cl_boardPlayerTeamWrap.cl_boardOut .cl_PlayerTeamLayer2_0 {
 	animation: PlayerTeamAnimLastOut 500ms linear 400ms normal forwards;
 }
-.cl_boardPlayerTeamWrap.cl_boardOut #TeamLogo {
+.cl_boardPlayerTeamWrap.cl_boardOut [data-field="teamLogo"] {
 	animation: PlayerTeam_LogoTeam_Out 100ms linear 0ms normal forwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardOut .cl_PlayerTeamLayer3_Place {
@@ -1644,7 +1644,7 @@ html,body {
 	width: 1150px;
 	height: 133px;
 }
-.cl_boardPlayerGoal #TeamLogo {
+.cl_boardPlayerGoal [data-field="teamLogo"] {
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -1831,7 +1831,7 @@ html,body {
 .cl_boardPlayerGoalWrap.cl_boardIn .cl_PlayerGoalLayer3_1_FullName {
 	animation: PlayerGoalAnimLastIn 400ms linear 400ms normal backwards;
 }
-.cl_boardPlayerGoalWrap.cl_boardIn #TeamLogo {
+.cl_boardPlayerGoalWrap.cl_boardIn [data-field="teamLogo"] {
 	animation: PlayerGoal_LogoTeam_In 200ms linear 300ms normal backwards;
 }
 .cl_boardPlayerGoalWrap.cl_boardIn .cl_PlayerGoalLayer3_Place {
@@ -1853,7 +1853,7 @@ html,body {
 .cl_boardPlayerGoalWrap.cl_boardOut .cl_PlayerGoalLayer2_0 {
 	animation: PlayerGoalAnimLastOut 500ms linear 400ms normal forwards;
 }
-.cl_boardPlayerGoalWrap.cl_boardOut #TeamLogo {
+.cl_boardPlayerGoalWrap.cl_boardOut [data-field="teamLogo"] {
 	animation: PlayerGoal_LogoTeam_Out 100ms linear 0ms normal forwards;
 }
 .cl_boardPlayerGoalWrap.cl_boardOut .cl_PlayerGoalLayer3_Place {
@@ -1957,7 +1957,7 @@ html,body {
 	width: 1150px;
 	height: 133px;
 }
-.cl_boardPlayerEjection #TeamLogo {
+.cl_boardPlayerEjection [data-field="teamLogo"] {
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -1969,7 +1969,7 @@ html,body {
 	background-repeat: no-repeat;
 	background-size: contain;
 }
-.cl_boardPlayerEjection #PlayerTeamPhoto {
+.cl_boardPlayerEjection [data-field="playerPhoto"] {
 	position: absolute;
 	left: 135px;
 	bottom: 0;
@@ -1978,7 +1978,7 @@ html,body {
 	background: center bottom / contain no-repeat;
 	transform: skewX(10deg);
 }
-.cl_boardPlayerEjection:has(#PlayerTeamPhoto) #TeamLogo {
+.cl_boardPlayerEjection:has([data-field="playerPhoto"]) [data-field="teamLogo"] {
 	width: 110px;
 }
 .cl_boardPlayerEjection_Number {
@@ -2156,7 +2156,7 @@ html,body {
 .cl_boardPlayerEjectionWrap.cl_boardIn .cl_PlayerEjectionLayer3_1_FullName {
 	animation: PlayerEjectionAnimLastIn 400ms linear 400ms normal backwards;
 }
-.cl_boardPlayerEjectionWrap.cl_boardIn #TeamLogo {
+.cl_boardPlayerEjectionWrap.cl_boardIn [data-field="teamLogo"] {
 	animation: PlayerEjection_LogoTeam_In 200ms linear 300ms normal backwards;
 }
 .cl_boardPlayerEjectionWrap.cl_boardIn .cl_PlayerEjectionLayer3_Place {
@@ -2178,7 +2178,7 @@ html,body {
 .cl_boardPlayerEjectionWrap.cl_boardOut .cl_PlayerEjectionLayer2_0 {
 	animation: PlayerEjectionAnimLastOut 500ms linear 400ms normal forwards;
 }
-.cl_boardPlayerEjectionWrap.cl_boardOut #TeamLogo {
+.cl_boardPlayerEjectionWrap.cl_boardOut [data-field="teamLogo"] {
 	animation: PlayerEjection_LogoTeam_Out 100ms linear 0ms normal forwards;
 }
 .cl_boardPlayerEjectionWrap.cl_boardOut .cl_PlayerEjectionLayer3_Place {
@@ -2767,7 +2767,7 @@ html,body {
 	text-transform: uppercase;
 	pointer-events: none;
 }
-#root_board:not(:has(#boardCount:not(.cl_boardOut))) .goalTop--alone { left: 129px; }
+#root_board:not(:has(#boardCount:not(.cl_boardOut))) .goalTop[data-standalone="true"] { left: 129px; }
 .goalTop > div { position: absolute; box-sizing: border-box; }
 .goalTop__wipe, .goalTop__band {
 	inset: 0;
@@ -2829,10 +2829,70 @@ html,body {
 }
 .goalTop__time { width: 74px; text-align: center; white-space: pre; }
 .goalTop__assists { flex: 1; min-width: 0; }
-.goalTopActive .CountClassLayer1 .select { background-color: transparent; color: white; }
-.goalTopActive .CountClassLayer1 .goalTopTeam {
+/* Обратный ход в 1,3 раза быстрее входа. Маркеры на последних слоях. */
+@keyframes GoalTopSlideIn { from { transform: translateX(-101%); } }
+@keyframes GoalTopSlideOut { to { transform: translateX(-101%); } }
+@keyframes GoalTopBandIn { from { transform: translateX(101%); } }
+@keyframes GoalTopBandOut { to { transform: translateX(101%); } }
+@keyframes GoalTopAnimLastIn { from { transform: translateY(105%); } }
+@keyframes GoalTopPhotoOut { to { transform: translateY(105%); } }
+@keyframes GoalTopTextIn { from { opacity: 0; } }
+@keyframes GoalTopTextOut { to { opacity: 0; } }
+@keyframes GoalTopAnimLastOut { to { transform: translateX(-101%); } }
+
+.goalTop__wipe, .goalTop__logo {
+	--enter: GoalTopSlideIn;
+	--exit: GoalTopSlideOut;
+	--length: 340ms;
+}
+.goalTop__wipe:first-child { --start: 0ms; --exit: GoalTopAnimLastOut; }
+.goalTop__wipe:nth-child(2) { --start: 165ms; }
+.goalTop__wipe:nth-child(3) { --start: 330ms; }
+.goalTop__wipe:nth-child(4) { --start: 495ms; }
+.goalTop__band { --start: 740ms; --length: 390ms; --enter: GoalTopBandIn; --exit: GoalTopBandOut; }
+.goalTop__logo { --start: 980ms; }
+.goalTop__photo { --start: 1090ms; --length: 360ms; --enter: GoalTopAnimLastIn; --exit: GoalTopPhotoOut; }
+.goalTop__number, .goalTop__name, .goalTop__details {
+	--start: 1140ms;
+	--length: 310ms;
+	--enter: GoalTopTextIn;
+	--exit: GoalTopTextOut;
+}
+.goalTop.cl_boardIn > div {
+	animation: var(--enter) var(--length) ease-in-out var(--start) both;
+}
+.goalTop.cl_boardOut > div {
+	animation: var(--exit) calc(var(--length) / 1.3) ease-in-out calc((1450ms - var(--start) - var(--length)) / 1.3) both;
+}
+
+.CountClassLinePlayerLeft, .CountClassLinePlayerRight { background-position: 100% 0; }
+/* Подсветка следует за плашкой, не меняя состояние большинства. */
+#root_board:has(#boardGoalTop) .CountClassLayer1 :where(.select) {
+	background-color: transparent;
+	color: white;
+}
+#root_board:has(#boardGoalTop[data-side="Left"]) .CountClassLinePlayerLeft,
+#root_board:has(#boardGoalTop[data-side="Right"]) .CountClassLinePlayerRight {
 	background-image: linear-gradient(to right, white 50%, transparent 50%);
 	background-size: 200% 100%;
+	background-position: 100% 0;
+	transition: background-position 370ms ease-in-out 608ms, color 154ms ease-in-out 692ms;
+}
+#root_board:has(#boardGoalTop.cl_boardIn[data-side="Left"]) .CountClassLinePlayerLeft,
+#root_board:has(#boardGoalTop.cl_boardIn[data-side="Right"]) .CountClassLinePlayerRight {
+	background-position: 0 0;
+	color: #b51817;
+	transition: background-position 480ms ease-in-out 180ms, color 200ms ease-in-out 350ms;
+}
+@keyframes GoalTopRowIn { 0%, 100% { opacity: 1; } 33%, 67% { opacity: 0; } }
+@keyframes GoalTopRowOut { 0%, 100% { opacity: 1; } 33%, 67% { opacity: 0; } }
+#root_board:has(#boardGoalTop.cl_boardIn[data-side="Left"]) .CountClassLinePlayerLeft > div,
+#root_board:has(#boardGoalTop.cl_boardIn[data-side="Right"]) .CountClassLinePlayerRight > div {
+	animation: GoalTopRowIn 820ms ease-in-out 150ms;
+}
+#root_board:has(#boardGoalTop.cl_boardOut[data-side="Left"]) .CountClassLinePlayerLeft > div,
+#root_board:has(#boardGoalTop.cl_boardOut[data-side="Right"]) .CountClassLinePlayerRight > div {
+	animation: GoalTopRowOut 631ms ease-in-out 369ms;
 }
 
 .cl_boardCountWrap {
@@ -3202,19 +3262,23 @@ html,body {
 	}
 }
 /* Анимация: Гола +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
-.CountClassLayer_Goal.CountClassGoalAnimation {
-	animation: CountGoalOpacity 5s linear 0s normal backwards;
+[data-board-effect="score"] { --effect-duration: 5s; }
+[data-board-effect="score"][data-effect] {
+	animation: CountGoalOpacity var(--effect-duration) linear backwards;
 }
-.CountClassLayer_Goal.CountClassGoalAnimation .CountClassLayer_Goal_Text {
-	animation: CountGoalTextRightToLeft 5s linear 0s normal backwards;
+.CountClassLayer_Goal_Text, .CountClassLayer_TimeOut_Text { display: none; }
+[data-effect="goal"] .CountClassLayer_Goal_Text {
+	display: block;
+	animation: CountGoalTextRightToLeft var(--effect-duration) linear backwards;
 }
-.CountClassLayer_Goal.CountClassGoalAnimation .CountClassLayer_TimeOut_Text {
-	animation: CountGoalTextRightToLeftTimeOut 5s linear 0s normal backwards;
+[data-effect="timeout"] .CountClassLayer_TimeOut_Text {
+	display: block;
+	animation: CountGoalTextRightToLeftTimeOut var(--effect-duration) linear backwards;
 }
-#CountClassLayer_Goal_LeftLogo.CountClassGoalAnimation, #CountClassLayer_Goal_RightLogo.CountClassGoalAnimation {
-    animation: CountAnimGoal 5s linear 0s normal backwards;
+[data-effect-side="Left"] #CountClassLayer_Goal_LeftLogo,
+[data-effect-side="Right"] #CountClassLayer_Goal_RightLogo {
+	animation: CountAnimGoal var(--effect-duration) linear backwards;
 }
-
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardCount.cl_boardIn .CountScores {
     animation: CountPanelIn 400ms linear 0s normal backwards;

@@ -113,7 +113,7 @@ const FS_BoardTeamTrainer = (data) => `
             <div class="cl_TeamTrainerLayer3_1_FullName">${data['FullName']}</div>
         </div>
         <div class="cl_TeamTrainerLayer3_Place"></div>
-        <div class="cl_TeamTrainerLayer3_Logo"><div id="TeamLogo"></div></div>
+        <div class="cl_TeamTrainerLayer3_Logo"><div data-field="teamLogo"></div></div>
     </div>
 </div>
 `;
@@ -141,8 +141,8 @@ const FS_BoardPlayerEjection = (data) => `
             <div class="cl_PlayerEjectionLayer3_1_FullName"><span class="cl_boardPlayerEjection_Number">${data['Number']}</span>${data['FullName']}</div>
         </div>
         <div class="cl_PlayerEjectionLayer3_Place"></div>
-        <div class="cl_PlayerEjectionLayer3_Logo"><div id="TeamLogo"></div></div>
-        ${data.PenaltyTime && data.Photo ? '<div id="PlayerTeamPhoto"></div>' : ''}
+        <div class="cl_PlayerEjectionLayer3_Logo"><div data-field="teamLogo"></div></div>
+        ${data.PenaltyTime && data.Photo ? '<div data-field="playerPhoto"></div>' : ''}
     </div>
 </div>
 `;
@@ -169,7 +169,7 @@ const FS_BoardPlayerGoal = (data) => `
             <div class="cl_PlayerGoalLayer3_1_FullName"><span class="cl_boardPlayerGoal_Number">${data['Number']}</span>${data['FullName']}</div>
         </div>
         <div class="cl_PlayerGoalLayer3_Place"></div>
-        <div class="cl_PlayerGoalLayer3_Logo"><div id="TeamLogo"></div></div>
+        <div class="cl_PlayerGoalLayer3_Logo"><div data-field="teamLogo"></div></div>
     </div>
 </div>
 `;
@@ -197,7 +197,7 @@ const FS_BoardPlayerTeam = (data) => `
             <div class="cl_PlayerTeamLayer3_1_FullName"><span class="cl_boardPlayerTeam_Number">${data['Number']}</span>${data['FullName']}</div>
         </div>
         <div class="cl_PlayerTeamLayer3_Place"></div>
-        <div class="cl_PlayerTeamLayer3_Logo"><div id="TeamLogo"></div></div>
+        <div class="cl_PlayerTeamLayer3_Logo"><div data-field="teamLogo"></div></div>
     </div>
 </div>
 `;
@@ -256,9 +256,9 @@ const FS_BoardCount = (data) => `
 				<div class="CountScores_Layer2_Right">&nbsp;</div>
 				<div class="CountScores_Layer2_Bottom">&nbsp;</div>
 			</div>
-			<div class="CountClassLayer_Goal">
-				<div class="CountClassLayer_Goal_Text d-none">GOOOOL!</div>
-				<div class="CountClassLayer_TimeOut_Text d-none">TIMEOUT</div>
+			<div class="CountClassLayer_Goal" data-board-effect="score">
+				<div class="CountClassLayer_Goal_Text">GOOOOL!</div>
+				<div class="CountClassLayer_TimeOut_Text">TIMEOUT</div>
 				<div id="CountClassLayer_Goal_LeftLogo">&nbsp;</div>
 				<div id="CountClassLayer_Goal_RightLogo">&nbsp;</div>
 			</div>
@@ -266,106 +266,22 @@ const FS_BoardCount = (data) => `
 	</div>
 </div>`;
 // Верхний титр живёт отдельно от табло, чтобы обновления времени и штрафов не прерывали показ.
-const FS_BoardGoalTop = ({Value: player, TeamPosition: side, EventDB: match}) => {
-	const goal = player.Goal;
-	const roster = Object.values(match['Player' + side].Players || {});
-	const board = document.querySelector('#boardCount:not(.cl_boardOut)');
-	const row = board?.querySelector('.CountClassLinePlayer' + side);
-	const panel = document.createElement('div');
-	panel.className = 'goalTop' + (board ? '' : ' goalTop--alone');
-	panel.innerHTML = `
-		<div class="goalTop__wipe"></div>
-		<div class="goalTop__wipe"></div>
-		<div class="goalTop__wipe"></div>
-		<div class="goalTop__wipe"></div>
-		<div class="goalTop__band"></div>
-		<div class="goalTop__logo"></div>
-		<div class="goalTop__number"></div>
-		<div class="goalTop__photo"></div>
-		<div class="goalTop__name"></div>
-		<div class="goalTop__details">
-			<div class="goalTop__time"></div>
-			<div class="goalTop__assists"></div>
-		</div>`;
-	const part = name => panel.querySelector('.goalTop__' + name);
-	const setImage = (target, folder, file) => {
-		const img = new Image();
-		img.alt = '';
-		img.onerror = () => img.remove();
-		img.src = folder + '/' + file + '.png';
-		target.append(img);
-	};
-	if (player.TeamLogo) setImage(part('logo'), 'LogoTeamLocal', player.TeamLogo);
-	if (player.Photo && player.Photo !== 'PHOTO_DEFAULT') {
-		setImage(part('photo'), 'PhotoPlayersLocal', player.Photo);
-	}
-	part('number').textContent = player.Key;
-	part('name').textContent = player.FullName || player.ShortName;
-	const time = goal.GameMin >= 0 && goal.GameSec >= 0
-		? [goal.GameMin, goal.GameSec].map(n => String(n).padStart(2, '0')).join(':') : '';
-	part('time').textContent = [time, goal.Strength].filter(Boolean).join('\n');
-	for (const num of (goal.Assists || []).slice(0, 2)) {
-		const assist = roster.find(p => Number(p.Key) === Number(num));
-		const line = document.createElement('div');
-		line.textContent = assist ? (assist.ShortName || assist.FullName) + ' (' + num + ')' : '№ ' + num;
-		part('assists').append(line);
-	}
-	document.getElementById('root_board').append(panel);
-	const fitNames = () => {
-		if (!panel.isConnected) return;
-		for (const line of [part('name'), ...part('assists').children]) {
-			line.style.transform = line.scrollWidth > line.clientWidth
-				? 'scaleX(' + line.clientWidth / line.scrollWidth + ')' : '';
-		}
-	};
-	fitNames();
-	document.fonts.ready.then(fitNames);
-
-	// Общая длительность позволяет развернуть все слои даже посреди появления.
-	const duration = 1450;
-	const animations = [];
-	function animate(node, frames, delay, length) {
-		animations.push(node.animate(frames, {
-			delay, duration: length, endDelay: duration - delay - length,
-			fill: 'both', easing: 'ease-in-out'
-		}));
-	}
-	const slide = {transform: ['translateX(-101%)', 'translateX(0)']};
-	panel.querySelectorAll('.goalTop__wipe').forEach((layer, i) => animate(layer, slide, i * 165, 340));
-	animate(part('band'), {transform: ['translateX(101%)', 'translateX(0)']}, 740, 390);
-	animate(part('logo'), slide, 980, 340);
-	animate(part('photo'), {transform: ['translateY(105%)', 'translateY(0)']}, 1090, 360);
-	for (const name of ['name', 'number', 'details']) animate(part(name), {opacity: [0, 1]}, 1140, 310);
-	if (row) {
-		board.classList.add('goalTopActive');
-		row.classList.add('goalTopTeam');
-		animate(row, {backgroundPosition: ['100% 0', '0% 0']}, 180, 480);
-		animate(row, {color: ['#fff', '#b51817']}, 350, 200);
-		for (const child of row.children) animate(child, {opacity: [1, 0, 0, 1]}, 150, 820);
-	}
-	let closing = false;
-	const timer = setTimeout(hide, 7900);
-	function remove() {
-		clearTimeout(timer);
-		if (!panel.isConnected) return;
-		for (const animation of animations) animation.cancel();
-		panel.remove();
-		board?.classList.remove('goalTopActive');
-		row?.classList.remove('goalTopTeam');
-	}
-	function hide() {
-		if (closing || !panel.isConnected) return;
-		closing = true;
-		clearTimeout(timer);
-		if (!animations[0].currentTime) return remove();
-		animations[0].onfinish = remove;
-		for (const animation of animations) {
-			animation.playbackRate = -1.3;
-			animation.play();
-		}
-	}
-	return {hide, remove};
-};
+const FS_BoardGoalTop = (data) => `
+<div id="boardGoalTop" class="goalTop" data-side="${data.Side}" data-standalone="${data.Standalone}">
+	<div class="goalTop__wipe"></div>
+	<div class="goalTop__wipe"></div>
+	<div class="goalTop__wipe"></div>
+	<div class="goalTop__wipe"></div>
+	<div class="goalTop__band"></div>
+	<div class="goalTop__logo"><img data-field="teamLogo" alt=""></div>
+	<div class="goalTop__number">${data.Number}</div>
+	<div class="goalTop__photo"><img data-field="playerPhoto" alt=""></div>
+	<div class="goalTop__name" data-fit-text>${data.FullName}</div>
+	<div class="goalTop__details">
+		<div class="goalTop__time">${data.Time}</div>
+		<div class="goalTop__assists">${data.Assists.map(text => `<div data-fit-text>${text}</div>`).join('')}</div>
+	</div>
+</div>`;
 
 const FS_BoardGoal2 = () => `
 <div id="boardGoal2" class="cl_boardGoal2">

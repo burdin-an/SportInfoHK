@@ -15,7 +15,7 @@ const report = document.getElementById('report');
 const templates = [
 	FS_BoardWelcome, FS_BoardStart, FS_BoardJudges, FS_BoardCommentators,
 	FS_BoardTeamTrainer, FS_BoardPlayerEjection, FS_BoardPlayerGoal, FS_BoardPlayerTeam,
-	FS_BoardCount, FS_BoardGoal2, FS_BoardLogo1, FS_BoardTeamRoster, FS_BoardStart5Player,
+	FS_BoardCount, FS_BoardGoalTop, FS_BoardGoal2, FS_BoardLogo1, FS_BoardTeamRoster, FS_BoardStart5Player,
 	FS_BoardEndPeriod, FS_BoardStartPeriod, FS_BoardTeamRoom, FS_BoardStart5LeftAndRight,
 	FS_BoardShootout, FS_BoardFinalResultBottom, FS_BoardPause
 ];
@@ -30,7 +30,7 @@ function check(value, message) {
 }
 function render(template) {
 	const root = document.createElement('div');
-	root.innerHTML = template({Shot: FS_BoardShootoutShot({})});
+	root.innerHTML = template({Shot: FS_BoardShootoutShot({}), Side: 'Right', Number: 9, FullName: 'Test', Time: '12:34', Assists: []});
 	return stage.appendChild(root.firstElementChild);
 }
 function audit(name, direction) {

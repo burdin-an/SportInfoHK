@@ -33,6 +33,13 @@ class BoardAnimationManager {
 		if (board.state === 'OPEN') this.transition(board, 'Out');
 	}
 
+	// Повторная команда с новыми данными может заменить текущий титр сразу.
+	replace(name, render) {
+		const board = this.boards.get(name);
+		if (board) this.remove(board);
+		this.show(name, render);
+	}
+
 	clear() {
 		for (const board of [...this.boards.values()]) this.remove(board);
 	}

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<title>Проверка MHL2024 с тестовыми командами</title>
+<link rel="stylesheet" href="../html/css/bootstrap-grid.min.css">
+<link rel="stylesheet" href="../html/css/main.css">
+<link rel="stylesheet" href="../html/templateDefault/MHL2024/template.css">
+<script>
+'use strict';
+const WebSocketURL = 'mock', BoardType = 'OBS', debuging = false, LocationIsStatic = false;
+let socket;
+window.WebSocket = class { constructor() { socket = this; } };
+</script>
+<script src="../html/js/jquery-3.5.1.min.js"></script>
+<script src="../html/templateDefault/MHL2024/template.js"></script>
+<script src="../html/js/BoardAnimationManager.js"></script>
+<script src="../html/js/TVMain.js"></script>
+<body>
+<div id="root_board">
+	<div id="root_boardCount"></div>
+	<div id="root_boardGoalTop"></div>
+	<div id="root_boardTeamTrainer"></div>
+	<div id="root_boardPlayerTeam"></div>
+	<div id="root_boardPlayerGoal"></div>
+	<div id="root_boardPlayerEjection"></div>
+</div>
+<pre id="report" style="position:fixed;bottom:0;background:white;color:black;z-index:9999">Проверка…</pre>
+<script>
+const report = document.getElementById('report');
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+const find = selector => document.querySelector(selector);
+function check(ok, message) {
+	if (!ok) throw Error(message);
+}
+async function test() {
+	const match = {
+		...EventDBLocal, Score: {Left: 3, Right: 2}, Period: 1,
+		Timer: {Min: 17, Sec: 40, MSec: 0, Type: 1, Status: 0},
+		PlayerLeft: {ShortName: 'ABC', Logo: 'DefaultLeft', Players: [{Key: 4, ShortName: 'Левый'}]},
+		PlayerRight: {ShortName: 'XYZ', Logo: 'DefaultRight', Players: [{Key: 4, ShortName: 'Правый'}]}
+	};
+	function send(dAction, fields = {}) {
+		socket.onmessage({data: JSON.stringify({dAction, Board: 'OBS', EventDB: match, ...fields})});
+	}
+	const player = {Key: 9, FullName: 'Очень длинная фамилия <тест> & имя', Photo: 'PHOTO_DEFAULT'};
+	function goal(side, assists, strength, photo = 'PHOTO_DEFAULT') {
+		send('ShowBoardGoalTop', {TeamPosition: side, Value: {
+			...player, Photo: photo, TeamLogo: match['Player' + side].Logo,
+			Goal: {GameMin: 2, GameSec: 5, Strength: strength, Assists: assists}
+		}});
+		check(document.querySelectorAll('#boardGoalTop').length === 1, 'Повторный показ');
+		check(find('.goalTop__name').textContent === player.FullName, 'Имя автора');
+		check(find('.goalTop__time').textContent === '02:05\n' + strength, 'Время и составы');
+		check(find('.goalTop__assists').childElementCount === assists.length, 'Количество передач');
+		if (photo === 'PHOTO_DEFAULT') check(!find('.goalTop__photo img'), 'Нет фото');
+		else check(find('.goalTop__photo img').getAttribute('src') === 'PhotoPlayersLocal/' + photo + '.png', 'Путь фото');
+	}
+	goal('Left', [], 'ES');
+	check(getComputedStyle(find('#boardGoalTop')).left === '129px', 'Отдельная плашка');
+	send('HideGoalTop');
+	await wait(2950);
+	check(!find('#boardGoalTop'), 'Снятие во время входа');
+
+	send('ShowBoardCount');
+	const layer = find('[data-board-effect="score"]');
+	send('ShowBoardGoal', {TeamPosition: 'Left'});
+	check(layer.getAnimations().some(a => a.effect.getComputedTiming().endTime === 5000), 'Длительность из CSS');
+	layer.style.setProperty('--effect-duration', '400ms');
+	send('ShowBoardGoal', {TeamPosition: 'Right'});
+	await wait(240);
+	send('ShowBoardGoal', {TeamPosition: 'Right'});
+	await wait(230);
+	check(layer.dataset.effectSide === 'Right' && layer.dataset.effect === 'goal', 'Повтор эффекта гола');
+	await wait(300);
+	check(!layer.dataset.effect, 'Завершение гола');
+	for (const side of ['Left', 'Right']) {
+		match.Timer.Type = side === 'Left' ? 3 : 4;
+		send('UpdateScore');
+		check(layer.dataset.effect === 'timeout' && layer.dataset.effectSide === side, 'Тайм-аут ' + side);
+		check(getComputedStyle(find('.CountClassLayer_Goal_Text')).display === 'none', 'Два эффекта одновременно');
+		await wait(550);
+		check(!layer.dataset.effect, 'Завершение тайм-аута');
+	}
+	check(boardOpen.Count, 'Эффект заблокировал счёт');
+
+	goal('Left', [4], 'PP', 'fixture4');
+	await wait(100);
+	check(!find('.goalTop__photo img'), 'Пропавший файл фото');
+	check(find('.goalTop__assists').textContent === 'Левый (4)', 'Состав слева');
+	goal('Right', [4, 15], 'SH');
+	check(find('.goalTop__assists').textContent === 'Правый (4)№ 15', 'Состав справа');
+	match.Score.Right++;
+	send('UpdateScore');
+	check(find('#CountClassPlayerRightCount').textContent === '3', 'Обновление счёта');
+	await wait(1650);
+	check(boardOpen.GoalTop && getComputedStyle(find('#boardGoalTop')).left === '393px', 'Плашка рядом со счётом');
+	check(getComputedStyle(find('.CountClassLinePlayerRight')).color === 'rgb(181, 24, 23)', 'Подсветка команды');
+	check(find('.goalTop__name').style.transform.startsWith('scaleX('), 'Длинная фамилия');
+
+	const cards = ['PlayerEjection', 'PlayerGoal', 'PlayerTeam', 'TeamTrainer'];
+	for (const [i, name] of cards.entries()) {
+		const logo = i % 2 ? 'DefaultLeft' : 'DefaultRight';
+		send('ShowBoard' + (name === 'PlayerEjection' ? 'TeamPlayerEjection' : name), {
+			Team: {Logo: logo}, TrainerFullName: 'Тренер',
+			Value: {...player, FullName: 'Игрок', TeamLogo: logo, Photo: 'fixture' + i, PenaltyTime: 2}
+		});
+	}
+	await wait(1000);
+	for (const [i, name] of cards.entries()) {
+		const logo = find('#board' + name + ' [data-field="teamLogo"]');
+		check(boardOpen[name] && logo.style.backgroundImage.includes(i % 2 ? 'DefaultLeft' : 'DefaultRight'), name);
+	}
+	check(find('#boardPlayerEjection [data-field="playerPhoto"]').style.backgroundImage.includes('fixture0'), 'Подмена фото');
+	for (const name of cards.reverse()) send('Hide' + name);
+	await wait(1100);
+	check(cards.every(name => !find('#board' + name)), 'Снятие карточек');
+	find('.CountClassLinePlayerLeft').classList.add('select');
+	await wait(5900);
+	check(!find('#boardGoalTop') && !boardOpen.GoalTop && boardOpen.Count, 'Автоснятие');
+	check(getComputedStyle(find('.CountClassLinePlayerLeft')).backgroundColor === 'rgb(255, 255, 255)', 'Возврат большинства');
+	goal('Left', [], 'ES');
+	send('HidePlayerGoal');
+	await wait(2950);
+	check(!find('#boardGoalTop') && boardOpen.Count, 'Снятие по HidePlayerGoal');
+	goal('Left', [], 'ES');
+	send('HideCount');
+	await wait(2950);
+	check(!find('#boardGoalTop') && !find('#boardCount'), 'Снятие вместе со счётом');
+	goal('Left', [], 'ES');
+	send('Clear');
+	check(!find('#boardGoalTop'), 'Очистка');
+	report.textContent = 'OK';
+}
+window.addEventListener('load', () => test().catch(error => { report.textContent = 'ОШИБКА ' + error.stack; }));
+</script>
+</body>
+</html>
