@@ -2752,6 +2752,89 @@ html,body {
 Информационная панель:
     Count; - Счёт
 */
+/* Верхний титр гола. Высота совпадает с двумя строками команд. */
+.goalTop {
+	position: absolute;
+	top: 82px;
+	left: 393px;
+	width: 600px;
+	height: 90px;
+	transform: skewX(-10deg);
+	overflow: hidden;
+	border-radius: 15px;
+	color: white;
+	font: 700 28px/1 "Alumni Sans Update", sans-serif;
+	text-transform: uppercase;
+	pointer-events: none;
+}
+#root_board:not(:has(#boardCount:not(.cl_boardOut))) .goalTop--alone { left: 129px; }
+.goalTop > div { position: absolute; box-sizing: border-box; }
+.goalTop__wipe, .goalTop__band {
+	inset: 0;
+	border-radius: 15px;
+	background: white;
+}
+.goalTop__wipe:nth-child(2) { background: #bababa; }
+.goalTop__wipe:nth-child(3) { background: #838383; }
+.goalTop__wipe:nth-child(4) { background: #bc061b; }
+.goalTop__band {
+	height: 45px;
+	background: #68091a;
+	border-radius: 15px 15px 0 0;
+}
+.goalTop__logo, .goalTop__photo { top: 0; height: 90px; }
+.goalTop__logo { left: 0; width: 96px; }
+.goalTop__photo { left: 64px; width: 105px; }
+.goalTop img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	transform: skewX(10deg);
+	object-fit: contain;
+}
+.goalTop__photo img { object-fit: cover; object-position: center top; }
+.goalTop:not(:has(.goalTop__photo img)) .goalTop__logo { width: 144px; }
+.goalTop:not(:has(.goalTop__photo img)) .goalTop__logo img { transform: skewX(10deg) scale(1.18); }
+.goalTop__number {
+	top: 6px;
+	left: 143px;
+	width: 52px;
+	border-radius: 11px;
+	border: 2px solid white;
+	text-align: center;
+	font-size: 32px;
+	line-height: 29px;
+}
+.goalTop__name {
+	top: 0;
+	left: 211px;
+	width: 371px;
+	font-size: 39px;
+	line-height: 43px;
+}
+.goalTop__name, .goalTop__assists > div {
+	white-space: nowrap;
+	transform-origin: left center;
+}
+.goalTop__details {
+	display: flex;
+	align-items: center;
+	bottom: 0;
+	height: 45px;
+	left: 166px;
+	right: 16px;
+	gap: 16px;
+	font-size: 25px;
+	line-height: 21px;
+}
+.goalTop__time { width: 74px; text-align: center; white-space: pre; }
+.goalTop__assists { flex: 1; min-width: 0; }
+.goalTopActive .CountClassLayer1 .select { background-color: transparent; color: white; }
+.goalTopActive .CountClassLayer1 .goalTopTeam {
+	background-image: linear-gradient(to right, white 50%, transparent 50%);
+	background-size: 200% 100%;
+}
+
 .cl_boardCountWrap {
 	will-change: transform;
     position: absolute;

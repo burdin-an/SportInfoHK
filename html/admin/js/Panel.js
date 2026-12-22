@@ -95,6 +95,7 @@ const AdminApp = {
 			const time = item ? this.formatTime(item.GameMin, item.GameSec) : this.gameTime;
 			this.goalForm = {
 				ID: item?.ID, Team: side,
+				Strength: item?.Strength || '',
 				players: [item?.Num || '', item?.Assists?.[0] || '', item?.Assists?.[1] || ''],
 				time: time === '—' ? '' : time,
 				Score: {Left: item?.Score?.Left ?? '', Right: item?.Score?.Right ?? ''}
@@ -109,7 +110,7 @@ const AdminApp = {
 			this.goalSaving = true;
 			this.SendData(form.ID ? 'EditGoalHistory' : 'AddGoalHistory', form.Team, {
 				ID: form.ID, Num: form.players[0], Assists: form.players.slice(1).filter(Boolean),
-				GameMin, GameSec, Score: form.Score
+				GameMin, GameSec, Score: form.Score, Strength: form.Strength
 			});
 		},
 		addPenalty(side) {

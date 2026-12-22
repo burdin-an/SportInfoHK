@@ -42,6 +42,7 @@ const goalApp = {
 			const score = goal.Score || this.score;
 			this.form = {
 				ID: goal.ID, Team: goal.Team, source: JSON.stringify(goal),
+				strength: goal.Strength || '',
 				numbers: [goal.Assists?.[0] || '', goal.Assists?.[1] || '', goal.Num || ''],
 				time: time === '—' ? '' : time,
 				score: this.copyScore(score)
@@ -66,7 +67,7 @@ const goalApp = {
 			this.socket.send(JSON.stringify({
 				Action: ID ? 'EditGoalHistory' : 'AddGoalHistory', EventUID: this.uid,
 				TeamPosition: Team, Board: 'OBS',
-				Value: {ID, Num: numbers[2], Assists: numbers.slice(0, 2).filter(Boolean), GameMin, GameSec, Score: score}
+				Value: {ID, Num: numbers[2], Assists: numbers.slice(0, 2).filter(Boolean), GameMin, GameSec, Score: score, Strength: this.form.strength}
 			}));
 			this.watchResponse();
 		},

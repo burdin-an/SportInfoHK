@@ -1277,6 +1277,10 @@ function SaveGoalDetails($team, $value, $editing, $players) {
 		$used[] = $num;
 	}
 	$details = ['Num' => $value['Num'], 'Assists' => array_values($assists)];
+	if (array_key_exists('Strength', $value)) {
+		if (!in_array($value['Strength'], ['', 'ES', 'PP', 'SH'], true)) return 'Проверьте численный состав.';
+		$details['Strength'] = $value['Strength'];
+	}
 	// Старые панели отправляют при ручном добавлении только номер игрока.
 	if ($editing || isset($value['GameMin']) || isset($value['GameSec']) || isset($value['Score'])) {
 		$min = $value['GameMin'] ?? null;
@@ -2273,9 +2277,11 @@ function FuncWorks($data, $connection) {
 					//$EventDB['GameOverTemp'] = 1;
 					break;
 				//#########################################################################
+				case $action === "ShowGoalHistoryTop":
 				case $action === "ShowGoalHistory":
 				case $action === "ShowPowerPlayHistory":
-					$isGoal = $action === 'ShowGoalHistory';
+					$upperGoal = $action === 'ShowGoalHistoryTop';
+					$isGoal = $upperGoal || $action === 'ShowGoalHistory';
 					$history = $isGoal ? 'GoalHistory' : 'PowerPlayHistory';
 					if (isset($dataJson['EventUID']) && $dataJson['EventUID'] !== $EventDB['UID']) return;
 					$id = $dataJson['Value'] ?? $dataJson['ID'] ?? null;
@@ -2288,6 +2294,7 @@ function FuncWorks($data, $connection) {
 					$dataJson['Value'] = $entry['Num'];
 					if (!$isGoal) $penalty = $entry;
 					$action = $isGoal ? 'ShowBoardPlayerGoal' : 'ShowBoardTeamPlayerEjection';
+					if ($upperGoal) $action = 'ShowBoardGoalTop';
 					// Используем ту же карточку, что и при показе из панели.
 				case $action === "ShowBoardTeamPlayerEjection":
 				// Показать карточку игрока забившего гол
@@ -2305,6 +2312,7 @@ function FuncWorks($data, $connection) {
 						}
 						if (is_array($tempTeamPlayerDB)) {
 							$tempTeamPlayerDB["TeamLogo"] = $EventDB['Player'.$teamPosition]['Logo'];
+							if (!empty($upperGoal)) $tempTeamPlayerDB['Goal'] = $entry;
 							if (isset($penalty)) {
 								$tempTeamPlayerDB['PenaltyTime'] = sprintf('%02d:%02d', $penalty['Min'], $penalty['Sec']);
 							}

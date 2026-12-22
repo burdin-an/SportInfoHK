@@ -1,0 +1,59 @@
+# WebSocket для пульта и титров
+
+Основные команды хоккейного матча. Полный список находится в `FuncWorks` файла [SportInfoHK.php](../SportInfoHK/SportInfoHK.php). Клиенты используют `ws://hk.local.ru:80/websocket/` на локальном ПК.
+
+## Сообщения
+
+Запрос содержит `Action`, ответ — `dAction`. Регистр имён важен. `Board` задаёт выход, например `OBS`. Пакеты с `Board: "All"` обрабатывают все выходы. `TeamPosition` принимает `Left` или `Right`. При изменении истории передавайте текущий `EventUID`. Значения ID и номеров игроков отправляйте числами.
+
+Большинство обновлений сервер рассылает подключённым клиентам. Отбирайте данные по UID, команды титров — по выходу. После переподключения запрашивайте актуальное состояние.
+
+| Запрос | Результат |
+| --- | --- |
+| `GetCurrentEvent` | `ListCurrentEvent` с матчем в `Event`. После уведомления `ChangeCurrentEvent` запросите его снова |
+| `SetScoreMode` | `Value` равен `auto` или `manual`. Ответ `ScoreModeChanged` с `Event`, при несовпадении матча — `ListCurrentEvent` |
+| `UpdateScore` | В режиме `auto` сервер принимает пакет контроллера и рассылает `UpdateScore` с `EventDB`. В режиме `manual` пакет игнорируется |
+| `CountPlayerPlus`, `CountPlayerMinus` | Ручное изменение счёта выбранной стороны |
+| `PeriodPlus`, `PeriodMinus` | Ручное изменение периода |
+| `ShowBoardCount`, `HideCount` | Показ и снятие верхнего счёта |
+
+Входной `UpdateScore` содержит поля верхнего уровня `ScoreLeft`, `ScoreRight`, `Period`, `Min`, `Sec`, `MSec`, `Status`, `Type`, `AlarmMain`, `AlarmTeam`, `AlarmRef`, `AlarmShort`, `PowerPlay`. Структуру обработанного состояния см. в [DATABASE](DATABASE.md).
+
+## Голы
+
+1. Каждое нажатие `ShowBoardGoal` или `ShowBoardGoal2` в активном матче запускает эффект и создаёт черновик. Оба сообщения несут `UID` и `GoalHistory`. Повторное нажатие создаст ещё одну запись.
+2. Комментатор или оператор заполняет черновик через `EditGoalHistory`. Для гола без черновика используется `AddGoalHistory` без `Value.ID`. Изменение одного счёта не создаёт черновик.
+3. Сервер рассылает `GoalHistoryChanged` с `UID` и полной историей. При добавлении и правке инициатор получает `GoalSaved` или `GoalError` с полем `Message` при ошибке. Рассылка истории предшествует записи в файл.
+4. В `DeleteGoalHistory`, `ShowGoalHistory` и `ShowGoalHistoryTop` поле `Value` — ID записи. Удаление не корректирует счёт. Показ не создаёт новый гол. Для незаполненного черновика показ пропускается.
+
+Пример заполнения существующей записи на тестовом матче
+
+```json
+{
+  "Action": "EditGoalHistory",
+  "Board": "OBS",
+  "EventUID": "demo",
+  "TeamPosition": "Right",
+  "Value": {
+    "ID": 4, "Num": 46, "Assists": [49, 95],
+    "GameMin": 4, "GameSec": 4, "Strength": "ES",
+    "Score": {"Left": 1, "Right": 1}
+  }
+}
+```
+
+| История | Команда экрана | Снятие |
+| --- | --- | --- |
+| `ShowGoalHistoryTop` | `ShowBoardGoalTop`, запись в `Value.Goal` | Автоматически, досрочно через `HideGoalTop` или `HidePlayerGoal` |
+| `ShowGoalHistory` | `ShowBoardPlayerGoal` | `HidePlayerGoal` |
+| `ShowPowerPlayHistory` | `ShowBoardTeamPlayerEjection`, длительность в `Value.PenaltyTime` | `HidePlayerEjection` |
+
+## Удаления и планировщик
+
+- `AddPowerPlayHistory` принимает `Value` вида `{"Num":7,"Min":2,"Sec":0}`. Длительность от 00:01 до 99:59. `DeletePowerPlayHistory` принимает ID. Ответы — `PowerPlayHistoryChanged` с последними десятью записями или `PowerPlayError`.
+- Автоматическое обнаружение новых удалений выполняет `UpdatePowerPlayHistory`. Перенос номера между строками одной стороны не должен создавать повтор. События `PowerPlayAdd` и `PowerPlayEnd` соответствуют новому удалению и окончанию последнего удаления обеих команд.
+- `GetTriggers` возвращает `ListTriggers` с `Revision` и `Triggers`. Для `SaveTriggers` передайте оба поля. При `TriggerError` проверьте сообщение и актуальность ревизии.
+
+## Companion
+
+`UpdateHistoryVariables` пишет в соединение `COMPANION_ADDRESS` переменные `GOAL1_ID`, `GOAL1_TEXT` и `PPL1_ID`, `PPL1_TEXT`. Индексы от 1 до 10, первый — самое новое событие. Свободные позиции очищаются. Выводите текст, а в команды показа передавайте значение `_ID`. Для принудительной синхронизации служат `UpdateGoalHistory` и `UpdatePPL`.

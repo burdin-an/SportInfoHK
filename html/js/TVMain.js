@@ -155,7 +155,25 @@ let timerWelcome;
 window.addEventListener("load", (event) => {
 	let pendingEjection = null;
 	let pendingGoal = null;
+	let pendingGoalTop = null;
+	let goalTop = null;
+	function showGoalTop(data) {
+		if (LocationIsStatic && data.dAction !== LocationStaticAction) return;
+		if (typeof FS_BoardGoalTop !== 'function') {
+			pendingGoalTop = data;
+			return;
+		}
+		goalTop?.remove();
+		goalTop = FS_BoardGoalTop(data);
+	}
+	function hideGoalTop(immediate = false) {
+		pendingGoalTop = null;
+		if (immediate) goalTop?.remove();
+		else goalTop?.hide();
+	}
 	window.addEventListener('templateLoaded', () => {
+		if (pendingGoalTop) showGoalTop(pendingGoalTop);
+		pendingGoalTop = null;
 		if (pendingGoal && typeof FS_BoardPlayerGoal === 'function') {
 			showBoardPlayerGoal(pendingGoal, 'PlayerGoal');
 		}
@@ -240,6 +258,7 @@ window.addEventListener("load", (event) => {
 						break;
 					//Очистить экран --------------------------------------------------------------------------------------------------!!!!!!!!!!!!!!!!!!!!
 					case Action === 'Clear':
+						hideGoalTop(true);
 						pendingGoal = null;
 						pendingEjection = null;
 						if (boardOpen['Count']) {
@@ -248,6 +267,7 @@ window.addEventListener("load", (event) => {
 						break;
 					//Скрыть
 					case Action?.startsWith('Hide'):
+						if (Action === 'HideGoalTop' || Action === 'HidePlayerGoal' || Action === 'HideCount') hideGoalTop();
 						if (Action === 'HidePlayerGoal') pendingGoal = null;
 						if (Action === 'HidePlayerEjection') pendingEjection = null;
 						hideBoard(Action.replace("Hide", ""));
@@ -297,6 +317,9 @@ window.addEventListener("load", (event) => {
 						showBoardPlayerTeam(JsonData, 'PlayerTeam');
 						break;
 					//Показать: Хоккеист, забивший гол
+					case Action === 'ShowBoardGoalTop':
+						showGoalTop(JsonData);
+						break;
 					case Action === 'ShowBoardPlayerGoal':
 						if (typeof FS_BoardPlayerGoal === 'function') {
 							showBoardPlayerGoal(JsonData, 'PlayerGoal');

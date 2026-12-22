@@ -1,4 +1,7 @@
 /.go-tools/
+/.codex/config.toml
+/.serena/*
+!/.serena/project.yml
 /SportInfoController/build/
 /SportInfoController/logs/
 /nginx/*

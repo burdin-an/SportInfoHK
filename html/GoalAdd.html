@@ -66,6 +66,14 @@
 							<input type="number" min="0" max="99" required v-model.number="form.score[team.side]">
 						</label>
 						<button type="button" @click="form.score = copyScore(score)" :disabled="!validScore(score)">Счёт с табло</button>
+						<label>Численный состав
+							<select v-model="form.strength">
+								<option value="">Не указан</option>
+								<option value="ES">ES · Равные составы</option>
+								<option value="PP">PP · Большинство</option>
+								<option value="SH">SH · Меньшинство</option>
+							</select>
+						</label>
 					</div>
 					<div class="line actions">
 						<small>Проверьте время и счёт после гола. Табло и эфир не изменятся.</small>
