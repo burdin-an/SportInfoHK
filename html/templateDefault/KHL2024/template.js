@@ -77,14 +77,14 @@ const FS_BoardCommentators = (data) => `
 
 /* ################################################################################################
     Переменные:
-        1) ${data['TrainerTitle']}  - 
-        2) ${data['TrainerFullName']} - 
+        1) ${data['Title']} — должность
+        2) ${data['FullName']} — имя тренера
 */
-const FS_BoardTrainerTeam = (data) => `
-<div id="boardTrainerTeam" class="cl_boardTrainerTeam">
+const FS_BoardTeamTrainer = (data) => `
+<div id="boardTeamTrainer" class="cl_boardTrainerTeam">
 	<div class="TrainerTeamClass">
-		<div class="TrainerTeamClassTitle">${data['TrainerTitle']}</div>
-		<div class="TrainerTeamClassFullName">${data['TrainerFullName']}</div>
+		<div class="TrainerTeamClassTitle">${data['Title']}</div>
+		<div class="TrainerTeamClassFullName">${data['FullName']}</div>
 	</div>
 </div>
 `;
@@ -97,8 +97,8 @@ const FS_BoardTrainerTeam = (data) => `
 		4) ${data['Role']} - Роль
 		5) ${data['Position']} - Позиция
 */
-const FS_BoardPlayerTeam = (data) => `
-<div id="boardPlayerTeam" class="cl_boardPlayerTeam">
+const FS_BoardTeamPlayer = (data) => `
+<div id="boardTeamPlayer" class="cl_boardPlayerTeam">
 	<div class="PlayerTeamClass">
 		<div id="PlayerTeamPhoto"></div>
 		<div class="PlayerTeamClassRole">${data['Role']}</div>

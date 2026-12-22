@@ -1758,6 +1758,7 @@ function FuncWorks($data, $connection) {
 			}
 
 			$action = $dataJson['Action'];
+			if (in_array($action, ['ShowBoardTeamPlayer', 'ShowBoardTeamTrainer'], true) && isset($dataJson['EventUID']) && $dataJson['EventUID'] !== $EventDB['UID']) return;
 			$board = $dataJson['Board'];
 			$teamPosition = (!empty($dataJson['TeamPosition']) && $dataJson['TeamPosition'] === 'Right') ? 'Right' : 'Left';
 			switch (true) {
@@ -2370,6 +2371,7 @@ function FuncWorks($data, $connection) {
 					break;
 				// Показать тренера команды
 				case $action === "ShowBoardTeamTrainer":
+					if (trim($EventDB['Player' . $teamPosition]['Trainer'] ?? '') === '') return;
 					$ReturnJsonToWeb = [
 						"timestamp" => time(),
 						"dAction"   => $action,
@@ -2377,7 +2379,6 @@ function FuncWorks($data, $connection) {
 						"TeamPosition" => $teamPosition,
 						"Team"         => $EventDB['Player' . $teamPosition]
 					];
-					unset($tempTrainer);
 					break;
 				
 				//#### Team Action #########################################################

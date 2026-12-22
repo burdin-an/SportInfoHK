@@ -126,7 +126,7 @@ let boardOpen = {
 	'Goal2': false,
 	'GoalTop': false,
 	'Welcome': false,
-	'PlayerTeam': false,
+	'TeamPlayer': false,
 	'Commentators': false,
 	'EndPeriod': false,
 	'StartPeriod': false,
@@ -178,6 +178,8 @@ window.addEventListener("load", (event) => {
 		});
 	}
 
+	const pendingCards = new Map();
+	let templateReady = false;
 	let pendingEjection = null;
 	let pendingGoal = null;
 	let pendingGoalTop = null;
@@ -231,6 +233,9 @@ window.addEventListener("load", (event) => {
 	}
 
 	window.addEventListener('templateLoaded', () => {
+		templateReady = true;
+		for (const [name, data] of pendingCards) showTeamCard(name, data);
+		pendingCards.clear();
 		if (pendingGoalTop) showGoalTop(pendingGoalTop);
 		pendingGoalTop = null;
 		if (pendingGoal && typeof FS_BoardPlayerGoal === 'function') {
@@ -321,6 +326,7 @@ window.addEventListener("load", (event) => {
 						break;
 					//Очистить экран --------------------------------------------------------------------------------------------------!!!!!!!!!!!!!!!!!!!!
 					case Action === 'Clear':
+						pendingCards.clear();
 						pendingGoalTop = null;
 						pendingGoal = null;
 						pendingEjection = null;
@@ -328,6 +334,7 @@ window.addEventListener("load", (event) => {
 						break;
 					//Скрыть
 					case Action?.startsWith('Hide'):
+						pendingCards.delete(Action.slice(4));
 						if (Action === 'HideGoalTop') pendingGoalTop = null;
 						if (Action === 'HidePlayerGoal') pendingGoal = null;
 						if (Action === 'HidePlayerEjection') pendingEjection = null;
@@ -371,11 +378,11 @@ window.addEventListener("load", (event) => {
 						break;
 					//Показать: Тренер
 					case Action === 'ShowBoardTeamTrainer':
-						requestBoard('TeamTrainer', JsonData, showBoardTeamTrainer);
+						showTeamCard('TeamTrainer', JsonData);
 						break;
 					//Показать: Игрок
-					case Action === 'ShowBoardPlayerTeam':
-						requestBoard('PlayerTeam', JsonData, showBoardPlayerTeam);
+					case Action === 'ShowBoardTeamPlayer':
+						showTeamCard('TeamPlayer', JsonData);
 						break;
 					//Показать: Хоккеист, забивший гол
 					case Action === 'ShowBoardGoalTop':
@@ -1159,29 +1166,48 @@ window.addEventListener("load", (event) => {
 		setImage('[data-field="teamLogo"], [id="TeamLogo"]', 'LogoTeamLocal', logo);
 		setImage('[data-field="playerPhoto"], [id="PlayerTeamPhoto"]', 'PhotoPlayersLocal', photo);
 	}
-	function showBoardTeamTrainer(JsonData,Action) {
-		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (debuging != false) {console.log('Action: ' + Action);};
-
-		$('#root_board' + Action).html(FS_BoardTeamTrainer({
-			'Title':    JsonData.TrainerTitle,
-			'FullName': JsonData.TrainerFullName
-		}));
-		setBoardImages(document.getElementById('board' + Action), JsonData.Team.Logo);
-	}
-	function showBoardPlayerTeam(JsonData,Action) {
-		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}
-		if (debuging != false) {console.log('Action: ' + Action);};
-
-		$('#root_board' + Action).html(FS_BoardPlayerTeam({
-			'Number':  JsonData.Value.Key,
-			'ShortName':  JsonData.Value.ShortName,
-			'FullName': JsonData.Value.FullName,
-			'Role': RolePlayer[JsonData.Value.Role],
-			'RoleEN': RolePlayer_en[JsonData.Value.Role],
-			'Position': JsonData.Value.Position
-		}));
-		setBoardImages(document.getElementById('board' + Action), JsonData.Value.TeamLogo, JsonData.Value.Photo);
+	function showTeamCard(name, data) {
+		if (LocationIsStatic && LocationStaticAction !== 'ShowBoard' + name) return;
+		let template, fields, logo, photo;
+		if (name === 'TeamTrainer') {
+			const trainer = String(data.Team?.Trainer || '').trim();
+			if (!trainer) return;
+			if (typeof FS_BoardTeamTrainer === 'function') template = FS_BoardTeamTrainer;
+			else if (typeof FS_BoardTrainerTeam === 'function') template = FS_BoardTrainerTeam;
+			const fullName = htmlText(trainer);
+			const title = 'Главный тренер';
+			fields = {Title: title, FullName: fullName, TrainerTitle: title, TrainerFullName: fullName};
+			logo = data.Team.Logo;
+		} else {
+			const player = data.Value;
+			if (!player) return;
+			if (typeof FS_BoardTeamPlayer === 'function') template = FS_BoardTeamPlayer;
+			else if (typeof FS_BoardPlayerTeam === 'function') template = FS_BoardPlayerTeam;
+			fields = {
+				Number: htmlText(player.Key),
+				ShortName: htmlText(player.ShortName),
+				FullName: htmlText(player.FullName || player.ShortName),
+				Role: htmlText(RolePlayer[player.Role]),
+				RoleEN: htmlText(RolePlayer_en[player.Role]),
+				Position: htmlText(player.Position)
+			};
+			logo = player.TeamLogo;
+			photo = player.Photo;
+		}
+		if (!template) {
+			if (!templateReady) pendingCards.set(name, data);
+			return;
+		}
+		const root = document.getElementById('root_board' + name);
+		if (!root) return;
+		const render = () => {
+			root.innerHTML = template(fields);
+			const card = root.firstElementChild;
+			if (card) setBoardImages(card, logo, photo);
+			return card;
+		};
+		if (animations.state(name) === 'CLOSING') animations.show(name, render);
+		else animations.replace(name, render);
 	}
 	function showBoardPlayerGoal(JsonData,Action) {
 		if (LocationIsStatic && JsonData.dAction != LocationStaticAction) {return;}

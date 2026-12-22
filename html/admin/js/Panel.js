@@ -24,6 +24,7 @@ const AdminApp = {
 			PowerPlayHistory: [],
 			GoalHistory: [],
 			showingGoals: false,
+			playerSearch: '',
 			goalForm: null,
 			goalSaving: false,
 			gameTime: '',
@@ -51,9 +52,17 @@ const AdminApp = {
 			return ['Left', 'Right'].map(side => {
 				const team = this['Player' + side];
 				const players = Object.values(team.Players || {}).filter(p => p?.Key > 0 && p.Key < 999);
-				return {side, name: team.ShortName || team.FullName || (side === 'Left' ? 'Хозяева' : 'Гости'),
+				return {side, trainer: String(team.Trainer || '').trim(), name: team.ShortName || team.FullName || (side === 'Left' ? 'Хозяева' : 'Гости'),
 					players: players.sort((a, b) => a.Key - b.Key)};
 			});
+		},
+		playerTeams() {
+			const query = this.playerSearch.trim().toLowerCase();
+			return this.historyTeams.map(team => ({
+				...team,
+				players: team.players.filter(p => String(p.Key).includes(query) ||
+					[p.FullName, p.ShortName].some(name => name?.toLowerCase().includes(query)))
+			}));
 		},
 		goalTeam() {
 			return this.historyTeams.find(team => team.side === this.goalForm?.Team);
@@ -103,6 +112,10 @@ const AdminApp = {
 		formatTime(min, sec) {
 			if (!(min >= 0 && sec >= 0)) return '—';
 			return [min, sec].map(n => String(n).padStart(2, '0')).join(':');
+		},
+		openPlayers() {
+			this.playerSearch = '';
+			this.$refs.playerDialog.showModal();
 		},
 		openShootout() {
 			this.$refs.shootoutDialog.showModal();

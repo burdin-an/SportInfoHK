@@ -98,8 +98,8 @@ const FS_BoardCommentators = (data) => `
         1) ${data['Title']}  - 
         2) ${data['FullName']} - 
 */
-const FS_BoardTrainerTeam = (data) => `
-<div id="boardTrainerTeam" class="cl_boardTrainerTeamWrap">
+const FS_BoardTeamTrainer = (data) => `
+<div id="boardTeamTrainer" class="cl_boardTrainerTeamWrap">
     <div class="cl_boardTrainerTeam">
         <div class="cl_TrainerTeamLayer2_0">
             <div class="cl_TrainerTeamLayer2_0_1">
@@ -113,7 +113,7 @@ const FS_BoardTrainerTeam = (data) => `
             <div class="cl_TrainerTeamLayer3_1_FullName">${data['FullName']}</div>
         </div>
         <div class="cl_TrainerTeamLayer3_Place"></div>
-        <div class="cl_TrainerTeamLayer3_Logo"><div id="TeamLogo"></div></div>
+        <div class="cl_TrainerTeamLayer3_Logo"><div data-field="teamLogo"></div></div>
     </div>
 </div>
 `;
@@ -181,8 +181,8 @@ const FS_BoardPlayerGoal = (data) => `
 		4) ${data['Role']} - Роль
 		5) ${data['Position']} - Позиция
 */
-const FS_BoardPlayerTeam = (data) => `
-<div id="boardPlayerTeam" class="cl_boardPlayerTeamWrap">
+const FS_BoardTeamPlayer = (data) => `
+<div id="boardTeamPlayer" class="cl_boardPlayerTeamWrap">
     <div class="cl_boardPlayerTeam">
         <div class="cl_PlayerTeamLayer2_0">
             <div class="cl_PlayerTeamLayer2_0_1">

@@ -77,12 +77,12 @@
 | Штрафной бросок | `ShowBoardPenaltyShot` | `ShowBoardTeamPenaltyShot` |
 | Отложенный штраф | `ShowBoardDelayedPenalty` | `ShowBoardTeamDelayedPenalty` |
 | Замена вратаря | `ShowBoardPullGoalie` | `ShowBoardTeamPullGoalie` |
-| Тренер | `ShowBoardTrainerTeam` | `ShowBoardTeamTrainer` |
-| Информация об игроке | `ShowBoardPlayerTeam` | `ShowBoardTeamPlayer` |
+| Тренер | После исправления MHL-03B — `ShowBoardTeamTrainer` | `ShowBoardTeamTrainer` |
+| Информация об игроке | После исправления MHL-03B — `ShowBoardTeamPlayer` | `ShowBoardTeamPlayer` |
 | Игрок забил гол | `ShowBoardPlayerGoal` | `ShowBoardTeamPlayerPlayerGoal` |
 | Удаление | `ShowBoardPlayerEjection` | `ShowBoardTeamPlayerEjection` |
 
-Для первых четырёх действий в [TVMain.js](html/js/TVMain.js#L312) есть вызовы функций показа, но их определения в этом файле не найдены. Для тренера в [TV.html](html/TV.html#L40) указан контейнер `root_boardTrainerTeam`, а обработчик использует порядок слов `TeamTrainer`.
+Для первых четырёх действий в [TVMain.js](html/js/TVMain.js#L312) есть вызовы функций показа, но их определения в этом файле не найдены. В MHL-03B контейнер тренера и обработчик согласованы под именем `TeamTrainer`.
 
 ### № 4. Отдельный гол перекрывает табло и теряет логотип
 

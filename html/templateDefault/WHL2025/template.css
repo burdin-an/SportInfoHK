@@ -1038,7 +1038,7 @@ html,body {
 	width: 1150px;
 	height: 133px;
 }
-.cl_boardTrainerTeam #TeamLogo {
+.cl_boardTrainerTeam [data-field="teamLogo"] {
 	position: absolute;
 	top: 0;
 	left: 0;
@@ -1059,7 +1059,7 @@ html,body {
 		width: 100%;
 	}
 }
-@keyframes TrainerTeam_Layer2_Out {
+@keyframes TeamTrainerAnimLastOut {
 	0% {
 		left: 0%;
 		right: auto;
@@ -1092,7 +1092,7 @@ html,body {
 	}
 }
 
-@keyframes TrainerTeam_Layer3_1_FullName_In {
+@keyframes TeamTrainerAnimLastIn {
 	0% {
 		right: -20px;
 		opacity: 0;
@@ -1113,7 +1113,7 @@ html,body {
 	}
 }
 
-@keyframes TrainerTeamAnimLastIn {
+@keyframes TrainerTeamPanelIn {
 	0% {
 		float: right;
 		width: 0%;
@@ -1128,7 +1128,7 @@ html,body {
 		border-radius: 20px;
 	}
 }
-@keyframes TrainerTeamAnimLastOut {
+@keyframes TrainerTeamPanelOut {
 	0% {
 		float: left;
 		border-radius: 20px;
@@ -1200,7 +1200,7 @@ html,body {
 }
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardTrainerTeamWrap.cl_boardIn .cl_boardTrainerTeam {
-	animation: TrainerTeamAnimLastIn 400ms linear 0ms normal backwards;
+	animation: TrainerTeamPanelIn 400ms linear 0ms normal backwards;
 }
 .cl_boardTrainerTeamWrap.cl_boardIn .cl_TrainerTeamLayer2_0  {
 	animation: TrainerTeam_Layer2_In 400ms linear 0ms normal backwards;
@@ -1212,9 +1212,9 @@ html,body {
 	animation: TrainerTeam_Layer2_0_1_2_In 200ms linear 400ms normal backwards;
 }
 .cl_boardTrainerTeamWrap.cl_boardIn .cl_TrainerTeamLayer3_1_FullName {
-	animation: TrainerTeam_Layer3_1_FullName_In 400ms linear 400ms normal backwards;
+	animation: TeamTrainerAnimLastIn 400ms linear 400ms normal backwards;
 }
-.cl_boardTrainerTeamWrap.cl_boardIn #TeamLogo {
+.cl_boardTrainerTeamWrap.cl_boardIn [data-field="teamLogo"] {
 	animation: TrainerTeam_LogoTeam_In 200ms linear 300ms normal backwards;
 }
 .cl_boardTrainerTeamWrap.cl_boardIn .cl_TrainerTeamLayer3_Place {
@@ -1222,7 +1222,7 @@ html,body {
 }
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
 .cl_boardTrainerTeamWrap.cl_boardOut .cl_boardTrainerTeam {
-	animation: TrainerTeamAnimLastOut 400ms linear 100ms normal forwards;
+	animation: TrainerTeamPanelOut 400ms linear 100ms normal forwards;
 }
 .cl_boardTrainerTeamWrap.cl_boardOut .cl_TrainerTeamLayer3_1_FullName {
 	animation: TrainerTeam_Layer3_1_FullName_Out 100ms linear 0ms normal forwards;
@@ -1234,9 +1234,9 @@ html,body {
 	animation: TrainerTeam_Layer2_0_1_2_Out 200ms linear 0ms normal forwards;
 }
 .cl_boardTrainerTeamWrap.cl_boardOut .cl_TrainerTeamLayer2_0 {
-	animation: TrainerTeam_Layer2_Out 500ms linear 400ms normal forwards;
+	animation: TeamTrainerAnimLastOut 500ms linear 400ms normal forwards;
 }
-.cl_boardTrainerTeamWrap.cl_boardOut #TeamLogo {
+.cl_boardTrainerTeamWrap.cl_boardOut [data-field="teamLogo"] {
 	animation: TrainerTeam_LogoTeam_Out 100ms linear 0ms normal forwards;
 }
 .cl_boardTrainerTeamWrap.cl_boardOut .cl_TrainerTeamLayer3_Place {
@@ -1426,7 +1426,7 @@ html,body {
 	}
 }
 
-@keyframes PlayerTeamAnimLastIn {
+@keyframes TeamPlayerAnimLastIn {
 	0% {
 		float: right;
 		width: 0%;
@@ -1441,7 +1441,7 @@ html,body {
 		border-radius: 20px;
 	}
 }
-@keyframes PlayerTeamAnimLastOut {
+@keyframes TeamPlayerAnimLastOut {
 	0% {
 		float: left;
 		border-radius: 20px;
@@ -1513,7 +1513,7 @@ html,body {
 }
 /* Анимация: Открытие панели ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++ */
 .cl_boardPlayerTeamWrap.cl_boardIn .cl_boardPlayerTeam {
-	animation: PlayerTeamAnimLastIn 400ms linear 0ms normal backwards;
+	animation: TeamPlayerAnimLastIn 400ms linear 0ms normal backwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardIn .cl_PlayerTeamLayer2_0  {
 	animation: PlayerTeam_Layer2_In 400ms linear 0ms normal backwards;
@@ -1535,7 +1535,7 @@ html,body {
 }
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
 .cl_boardPlayerTeamWrap.cl_boardOut .cl_boardPlayerTeam {
-	animation: PlayerTeamAnimLastOut 400ms linear 100ms normal forwards;
+	animation: TeamPlayerAnimLastOut 400ms linear 100ms normal forwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardOut .cl_PlayerTeamLayer3_1_FullName {
 	animation: PlayerTeam_Layer3_1_FullName_Out 100ms linear 0ms normal forwards;

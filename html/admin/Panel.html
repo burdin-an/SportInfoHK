@@ -24,7 +24,9 @@
 	<style>
 		#historyDialog { width: min(96vw, 64rem); max-height: 90vh; overscroll-behavior: contain; }
 		#shootoutDialog { width: min(96vw, 72rem); max-height: 90vh; overscroll-behavior: contain; }
-		#historyDialog::backdrop, #shootoutDialog::backdrop { background: rgba(0, 0, 0, .5); }
+		#playerDialog { width: min(96vw, 60rem); max-height: 90vh; }
+		#trainerDialog { width: min(96vw, 42rem); max-height: 90vh; }
+		#trainerDialog::backdrop, #playerDialog::backdrop, #historyDialog::backdrop, #shootoutDialog::backdrop { background: rgba(0, 0, 0, .5); }
 	</style>
     <script type="text/javascript" charset="utf-8" src="/js/bootstrap.bundle.min.js"></script>
 	<script type="text/javascript" charset="utf-8" src="/js/vue.global.prod.js"></script>
@@ -154,8 +156,52 @@
 						<span v-if="pendingGoals" class="badge bg-warning text-dark" title="Черновики">{{ pendingGoals }}</span>
 					</button>
 					<button type="button" class="btn btn-lg btn-primary" aria-haspopup="dialog"
+						aria-controls="playerDialog" @click="openPlayers">Игрок</button>
+					<button type="button" class="btn btn-lg btn-primary" aria-haspopup="dialog"
+						aria-controls="trainerDialog" @click="$refs.trainerDialog.showModal()">Тренер</button>
+					<button type="button" class="btn btn-lg btn-primary" aria-haspopup="dialog"
 						aria-controls="shootoutDialog" @click="openShootout">Буллиты</button>
 				</div>
+				<dialog v-if="EventUID" :key="'trainer-' + EventUID" id="trainerDialog" ref="trainerDialog"
+					class="border-0 rounded shadow p-0" aria-labelledby="trainerDialogTitle">
+					<div class="d-flex align-items-center gap-3 p-3">
+						<h2 id="trainerDialogTitle" class="h4 mb-0 me-auto">Тренер</h2>
+						<button type="button" class="btn btn-success" :disabled="!connected" @click="SendData('HideTeamTrainer')">Снять титр</button>
+						<button type="button" class="btn-close" aria-label="Закрыть" autofocus @click="$refs.trainerDialog.close()"></button>
+					</div>
+					<section v-for="team in historyTeams" :key="team.side" class="d-flex align-items-center gap-3 border-top p-3">
+						<div class="me-auto text-break">
+							<h3 class="h5 mb-1">{{ team.name }}</h3>
+							<span :class="{'text-muted': !team.trainer}">{{ team.trainer || 'Тренер не указан' }}</span>
+						</div>
+						<button class="btn btn-danger" type="button" :disabled="!connected || !team.trainer"
+							@click="SendData('ShowBoardTeamTrainer', team.side)">Показать</button>
+					</section>
+				</dialog>
+				<dialog v-if="EventUID" :key="'player-' + EventUID" id="playerDialog" ref="playerDialog"
+					class="border-0 rounded shadow p-0" aria-labelledby="playerDialogTitle">
+					<div class="sticky-top bg-white border-bottom p-3">
+						<div class="d-flex align-items-center gap-3 mb-3">
+							<h2 id="playerDialogTitle" class="h4 mb-0 me-auto">Игрок</h2>
+							<button type="button" class="btn btn-success" :disabled="!connected" @click="SendData('HideTeamPlayer')">Снять титр</button>
+							<button type="button" class="btn-close" aria-label="Закрыть" @click="$refs.playerDialog.close()"></button>
+						</div>
+						<input type="search" class="form-control" v-model="playerSearch" autofocus
+							aria-label="Поиск игрока" placeholder="Номер или фамилия">
+					</div>
+					<div class="row g-3 mx-0 pb-3">
+						<section v-for="team in playerTeams" :key="team.side" class="col-12 col-md-6">
+							<h3 class="h5">{{ team.name }}</h3>
+							<p v-if="!team.players.length" class="text-muted">{{ playerSearch.trim() ? 'Нет совпадений' : 'Состав пуст' }}</p>
+							<div v-for="player in team.players" :key="player.Key" class="d-flex align-items-center gap-2 border-top py-2">
+								<strong>№{{ player.Key }}</strong>
+								<span class="me-auto">{{ player.FullName || player.ShortName }}</span>
+								<button type="button" class="btn btn-danger" :disabled="!connected"
+									@click="SendData('ShowBoardTeamPlayer', team.side, player.Key)">Показать</button>
+							</div>
+						</section>
+					</div>
+				</dialog>
 				<dialog v-if="EventUID" :key="EventUID" id="historyDialog" ref="historyDialog"
 					:style="showingGoals ? {width: 'min(96vw, 78rem)'} : {}" class="border-0 rounded shadow p-0" aria-labelledby="historyDialogTitle">
 					<div class="d-flex align-items-center justify-content-between border-bottom p-3">
@@ -559,85 +605,6 @@
 							</div>
 						</div>
 					</div>
-				</div>
-				<div class="row">
-					<div class="col bg-info text-white pt-3 pb-3">
-						<div class="h3 text-center">Официальные лица:</div>
-						<div class="container-fluid">
-							<div class="row row-cols-3">
-								<div class="col text-center pt-3 pb-2">
-									Тренер<br>
-									<button @click="SendData('ShowBoardTrainerTeam','Left')" class="btn btn-lg btn-danger me-2" type="button">+++</button>
-									<button @click="SendData('HideTrainerTeam')" class="btn btn-lg btn-success" type="button">----</button>
-								</div>
-								<div class="col text-center pt-3 pb-2">
-									
-								</div>
-								<div class="col text-center pt-3 pb-2">
-									
-								</div>
-							</div>
-						</div>
-					</div>
-					<div class="col bg-secondary text-white pt-3 pb-3">
-						<div class="h3 text-center">Официальные лица:</div>
-						<div class="container-fluid">
-							<div class="row row-cols-3">
-								<div class="col text-center pt-3 pb-2">
-									Тренер<br>
-									<button @click="SendData('ShowBoardTrainerTeam','Right')" class="btn btn-lg btn-danger me-2" type="button">+++</button>
-									<button @click="SendData('HideTrainerTeam')" class="btn btn-lg btn-success" type="button">----</button>
-								</div>
-								<div class="col text-center pt-3 pb-2">
-									
-								</div>
-								<div class="col text-center pt-3 pb-2">
-									
-								</div>
-							</div>
-						</div>
-					</div>
-				</div>
-				<div class="row">
-					<div class="col bg-info text-white pt-3 pb-3">
-						<div class="h3 text-center">Игроки:</div>
-						<div class="container-fluid">
-							<div class="row row-cols-3">
-								<div v-for="item in PlayerLeft['Players']" class="col text-center pt-3 pb-2">
-									<div class="pb-2 h2">№ {{ item.Key }}</div>
-									Инфо по игроку<br>
-									<button @click="SendData('ShowBoardPlayerTeam','Left', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
-									<button @click="SendData('HidePlayerTeam')" class="btn btn-lg btn-success" type="button">---</button><br>
-									Забил гол<br>
-									<button @click="SendData('ShowBoardPlayerGoal','Left', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
-									<button @click="SendData('HidePlayerGoal')" class="btn btn-lg btn-success" type="button">---</button><br>
-									Удаление<br>
-									<button @click="SendData('ShowBoardTeamPlayerEjection','Left', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
-									<button @click="SendData('HidePlayerEjection')" class="btn btn-lg btn-success" type="button">---</button>
-								</div>
-							</div>
-						</div>
-					</div>
-					<div class="col bg-secondary text-white pt-3 pb-3">
-						<div class="h3 text-center">Игроки:</div>
-						<div class="container-fluid">
-							<div class="row row-cols-3">
-								<div v-for="item in PlayerRight['Players']" class="col text-center pt-3 pb-2">
-									<div class="pb-2 h2">№ {{ item.Key }}</div>
-									Инфо по игроку<br>
-									<button @click="SendData('ShowBoardPlayerTeam','Right', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
-									<button @click="SendData('HidePlayerTeam')" class="btn btn-lg btn-success" type="button">---</button><br>
-									Забил гол<br>
-									<button @click="SendData('ShowBoardPlayerGoal','Right', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
-									<button @click="SendData('HidePlayerGoal')" class="btn btn-lg btn-success" type="button">---</button><br>
-									Удаление<br>
-									<button @click="SendData('ShowBoardTeamPlayerEjection','Right', item.Key )" class="btn btn-lg btn-danger me-2" type="button">++</button>
-									<button @click="SendData('HidePlayerEjection')" class="btn btn-lg btn-success" type="button">---</button>
-								</div>
-							</div>
-						</div>
-					</div>
-					
 				</div>
 			</div>
 			<div class="container mt-3 mb-5">

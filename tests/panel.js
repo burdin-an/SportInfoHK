@@ -33,6 +33,38 @@ function client(file) {
 	return {ui, sent, receive};
 }
 
+test('Тренер — подготовка имени и отправка команды для обеих сторон', () => {
+	const {ui, sent} = client('admin/js/Panel.js');
+	ui.TypeSelected = 1;
+	for (const side of ['Left', 'Right']) {
+		ui['Player' + side] = {Trainer: '  '};
+		assert.equal(ui.historyTeams.find(team => team.side === side).trainer, '');
+		ui['Player' + side].Trainer = ' Тренер ' + side;
+		assert.equal(ui.historyTeams.find(team => team.side === side).trainer, 'Тренер ' + side);
+		ui.SendData('ShowBoardTeamTrainer', side);
+		assert.deepEqual(sent.shift(), {Action: 'ShowBoardTeamTrainer', TeamPosition: side,
+			Value: false, EventUID: 'demo', Board: 'OBS'});
+	}
+});
+
+test('Игрок — поиск по обеим командам и показ по номеру', () => {
+	const {ui, sent} = client('admin/js/Panel.js');
+	ui.TypeSelected = 1;
+	ui.PlayerRight = {Players: [{Key: 7, FullName: 'Иванов'}, {Key: 999, FullName: 'Резерв'}]};
+	ui.playerSearch = '  иВан ';
+	assert.equal(ui.playerTeams[0].players.length, 0);
+	assert.equal(ui.playerTeams[1].players.length, 1);
+	ui.playerSearch = '7';
+	for (const team of ui.playerTeams) {
+		assert.equal(team.players.length, 1);
+		ui.SendData('ShowBoardTeamPlayer', team.side, team.players[0].Key);
+		assert.deepEqual(sent.shift(), {Action: 'ShowBoardTeamPlayer', TeamPosition: team.side,
+			Value: 7, EventUID: 'demo', Board: 'OBS'});
+	}
+	ui.playerSearch = '';
+	assert.equal(ui.playerTeams[1].players.length, 1);
+});
+
 const goal = {ID: 4, Team: 'Left', Num: null, Assists: [], GameMin: 5, GameSec: 9};
 test('Буллиты — отметка, автоматический переход и отмена последнего броска', () => {
 	for (const mode of [3, 5]) {

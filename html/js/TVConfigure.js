@@ -45,6 +45,8 @@ ArrayUrlConfig.forEach(UrlConfig => {
 		}
 		if (name == 'Static' && value.search(/^[A-Za-z0-9]{1,25}$/g) == 0) {
 			LocationIsStatic = true;
+			if (value === 'PlayerTeam') value = 'TeamPlayer';
+			if (value === 'TrainerTeam') value = 'TeamTrainer';
 			LocationStaticAction = 'ShowBoard' + value;
 			if (debuging) {console.log('StaticAction: ' + value);};
 		}

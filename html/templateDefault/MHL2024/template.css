@@ -1363,7 +1363,7 @@ html,body {
 		width: 100%;
 	}
 }
-@keyframes PlayerTeamAnimLastOut {
+@keyframes TeamPlayerAnimLastOut {
 	0% {
 		left: 0%;
 		right: auto;
@@ -1396,7 +1396,7 @@ html,body {
 	}
 }
 
-@keyframes PlayerTeamAnimLastIn {
+@keyframes TeamPlayerAnimLastIn {
 	0% {
 		right: -20px;
 		opacity: 0;
@@ -1516,7 +1516,7 @@ html,body {
 	animation: PlayerTeam_Layer2_0_1_2_In 200ms linear 400ms normal backwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardIn .cl_PlayerTeamLayer3_1_FullName {
-	animation: PlayerTeamAnimLastIn 400ms linear 400ms normal backwards;
+	animation: TeamPlayerAnimLastIn 400ms linear 400ms normal backwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardIn [data-field="teamLogo"] {
 	animation: PlayerTeam_LogoTeam_In 200ms linear 300ms normal backwards;
@@ -1538,7 +1538,7 @@ html,body {
 	animation: PlayerTeam_Layer2_0_1_2_Out 200ms linear 0ms normal forwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardOut .cl_PlayerTeamLayer2_0 {
-	animation: PlayerTeamAnimLastOut 500ms linear 400ms normal forwards;
+	animation: TeamPlayerAnimLastOut 500ms linear 400ms normal forwards;
 }
 .cl_boardPlayerTeamWrap.cl_boardOut [data-field="teamLogo"] {
 	animation: PlayerTeam_LogoTeam_Out 100ms linear 0ms normal forwards;

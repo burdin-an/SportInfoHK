@@ -182,8 +182,8 @@ const FS_BoardPlayerGoal = (data) => `
 		4) ${data['Role']} - Роль
 		5) ${data['Position']} - Позиция
 */
-const FS_BoardPlayerTeam = (data) => `
-<div id="boardPlayerTeam" class="cl_boardPlayerTeamWrap">
+const FS_BoardTeamPlayer = (data) => `
+<div id="boardTeamPlayer" class="cl_boardPlayerTeamWrap">
     <div class="cl_boardPlayerTeam">
         <div class="cl_PlayerTeamLayer2_0">
             <div class="cl_PlayerTeamLayer2_0_1">

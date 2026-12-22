@@ -359,12 +359,12 @@ html,body,#id_board {
     margin-left: 20px;
 	text-align: center;
 }
-@keyframes TrainerTeamAnimLastIn {
+@keyframes TeamTrainerAnimLastIn {
 	0%   {opacity: 0;}
 	80%  {opacity: 1;}
 	100% {opacity: 1;}
 }
-@keyframes TrainerTeamAnimLastOut {
+@keyframes TeamTrainerAnimLastOut {
 	0% {
 		-webkit-transform: scale(1);
 		transform: scale(1);
@@ -383,7 +383,7 @@ html,body,#id_board {
 	animation: backInLeft1 1s linear 0s normal backwards;
 }
 .cl_boardTrainerTeam.cl_boardIn .TrainerTeamClass > div {
-	animation: TrainerTeamAnimLastIn .5s linear 1s normal backwards;
+	animation: TeamTrainerAnimLastIn .5s linear 1s normal backwards;
 }
 /* Анимация: Закрытие панели ------------------------------------------------------------- */
 .cl_boardTrainerTeam.cl_boardOut .TrainerTeamClass > div {
@@ -391,7 +391,7 @@ html,body,#id_board {
 }
 
 .cl_boardTrainerTeam.cl_boardOut .TrainerTeamClass  {
-	animation: TrainerTeamAnimLastOut 1s linear .5s normal backwards;
+	animation: TeamTrainerAnimLastOut 1s linear .5s normal backwards;
 }
 /* ################################################################################################
 Информационная панель:

@@ -21,7 +21,7 @@ window.WebSocket = class { constructor() { socket = this; } };
 	<div id="root_boardGoalTop"></div>
 	<div id="root_boardGoal2"></div>
 	<div id="root_boardTeamTrainer"></div>
-	<div id="root_boardPlayerTeam"></div>
+	<div id="root_boardTeamPlayer"></div>
 	<div id="root_boardPlayerGoal"></div>
 	<div id="root_boardPlayerEjection"></div>
 	<div id="root_boardShootout"></div>
@@ -104,11 +104,11 @@ async function test() {
 	check(getComputedStyle(find('.CountClassLinePlayerRight')).color === 'rgb(181, 24, 23)', 'Подсветка команды');
 	check(find('.goalTop__name').style.transform.startsWith('scaleX('), 'Длинная фамилия');
 
-	const cards = ['PlayerEjection', 'PlayerGoal', 'PlayerTeam', 'TeamTrainer'];
+	const cards = ['PlayerEjection', 'PlayerGoal', 'TeamPlayer', 'TeamTrainer'];
 	for (const [i, name] of cards.entries()) {
 		const logo = i % 2 ? 'DefaultLeft' : 'DefaultRight';
 		send('ShowBoard' + (name === 'PlayerEjection' ? 'TeamPlayerEjection' : name), {
-			Team: {Logo: logo}, TrainerFullName: 'Тренер',
+			Team: {Logo: logo, Trainer: 'Тренер'},
 			Value: {...player, FullName: 'Игрок', TeamLogo: logo, Photo: 'fixture' + i, PenaltyTime: 2}
 		});
 	}
@@ -118,9 +118,15 @@ async function test() {
 		check(boardOpen[name] && logo.style.backgroundImage.includes(i % 2 ? 'DefaultLeft' : 'DefaultRight'), name);
 	}
 	check(find('#boardPlayerEjection [data-field="playerPhoto"]').style.backgroundImage.includes('fixture0'), 'Подмена фото');
+	check(find('#boardTeamTrainer').textContent.includes('Тренер'), 'Имя тренера из команды');
+	send('ShowBoardTeamTrainer', {Team: {Trainer: 'Другой <тренер>', Logo: 'DefaultRight'}});
+	check(find('#boardTeamTrainer').textContent.includes('Другой <тренер>') &&
+		find('#boardTeamTrainer [data-field="teamLogo"]').style.backgroundImage.includes('DefaultRight'), 'Замена тренера');
+	send('ShowBoardTeamPlayer', {Value: {...player, Key: 17, TeamLogo: 'DefaultLeft'}});
+	check(find('#boardTeamPlayer').textContent.includes('17' + player.FullName), 'Замена игрока и экранирование имени');
 	send('ShowBoardGoal2', {Logo: 'DefaultLeft'});
 	for (const name of cards.reverse()) send('Hide' + name);
-	await wait(1100);
+	await wait(1950);
 	check(cards.every(name => !find('#board' + name)), 'Снятие карточек');
 	check(boardOpen.GoalTop && boardOpen.Count, 'Скрытие нижнего затронуло другие титры');
 	find('.CountClassLinePlayerLeft').classList.add('select');
